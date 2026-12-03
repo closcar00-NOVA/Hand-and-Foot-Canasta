@@ -25,6 +25,17 @@
       --clean-badge: #2ecc71;
       --dirty-badge: #f39c12;
       --danger: #e74c3c;
+
+      /* Distinct Team Colors */
+      --team-a: #00e5ff;
+      --team-a-bg: rgba(0, 229, 255, 0.16);
+      --team-a-border: rgba(0, 229, 255, 0.72);
+      --team-a-glow: rgba(0, 229, 255, 0.22);
+
+      --team-b: #ff6b35;
+      --team-b-bg: rgba(255, 107, 53, 0.16);
+      --team-b-border: rgba(255, 107, 53, 0.75);
+      --team-b-glow: rgba(255, 107, 53, 0.22);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -94,9 +105,31 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      font-weight: 600;
     }
 
     .stat-chip strong { color: var(--gold-bright); }
+
+    /* Team A & Team B Top Bar Chips */
+    .stat-chip.chip-team-a {
+      background: var(--team-a-bg);
+      border: 1.5px solid var(--team-a-border);
+      color: var(--team-a);
+      font-weight: 800;
+    }
+    .stat-chip.chip-team-a strong {
+      color: #ffffff;
+    }
+
+    .stat-chip.chip-team-b {
+      background: var(--team-b-bg);
+      border: 1.5px solid var(--team-b-border);
+      color: var(--team-b);
+      font-weight: 800;
+    }
+    .stat-chip.chip-team-b strong {
+      color: #ffffff;
+    }
 
     .top-actions {
       display: flex;
@@ -135,6 +168,17 @@
       background: linear-gradient(180deg, #f3d576, #c59824);
       color: #111;
       border-color: #ffe89e;
+    }
+
+    button.qol-draw {
+      border-color: var(--team-a-border);
+      color: var(--team-a);
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.2), rgba(0, 140, 160, 0.18));
+    }
+
+    button.qol-draw:hover:not(:disabled) {
+      box-shadow: 0 4px 14px var(--team-a-glow);
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.32), rgba(0, 140, 160, 0.28));
     }
 
     button.danger {
@@ -205,8 +249,8 @@
     }
 
     .avatar-ring {
-      width: 48px;
-      height: 48px;
+      width: 50px;
+      height: 50px;
       border-radius: 50%;
       border: 2px solid var(--gold);
       background: radial-gradient(circle, #1f3329, #09110d);
@@ -220,6 +264,9 @@
       font-size: 0.95rem;
       position: relative;
     }
+
+    .avatar-ring.ring-team-a { border-color: var(--team-a); }
+    .avatar-ring.ring-team-b { border-color: var(--team-b); }
 
     .avatar-ring img {
       width: 100%;
@@ -235,25 +282,41 @@
 
     .seat-name {
       font-weight: 700;
-      font-size: 0.84rem;
+      font-size: 0.85rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
     }
 
+    /* Larger, Distinct Team Badges in Player Profile Boxes */
     .team-tag {
-      font-size: 0.65rem;
-      padding: 2px 6px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 3px 9px;
       border-radius: 999px;
-      background: rgba(212, 175, 55, 0.16);
-      color: var(--gold-bright);
-      border: 1px solid var(--gold-dim);
+      white-space: nowrap;
+    }
+
+    .team-tag.team-a {
+      background: var(--team-a-bg);
+      color: var(--team-a);
+      border: 1.5px solid var(--team-a-border);
+      box-shadow: 0 0 8px var(--team-a-glow);
+    }
+
+    .team-tag.team-b {
+      background: var(--team-b-bg);
+      color: var(--team-b);
+      border: 1.5px solid var(--team-b-border);
+      box-shadow: 0 0 8px var(--team-b-glow);
     }
 
     .seat-meta {
-      margin-top: 4px;
-      font-size: 0.72rem;
+      margin-top: 5px;
+      font-size: 0.73rem;
       color: var(--text-muted);
       display: flex;
       gap: 10px;
@@ -396,7 +459,7 @@
       font-weight: 700;
     }
 
-    /* Melds Board */
+    /* Melds Board with Aligned Team Borders */
     .melds-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -409,10 +472,20 @@
 
     .team-melds {
       background: var(--panel);
-      border: 1px solid var(--panel-border);
+      border: 2px solid var(--panel-border);
       border-radius: 14px;
       padding: 12px 14px;
       min-height: 155px;
+    }
+
+    .team-melds.team-melds-a {
+      border-color: var(--team-a-border);
+      box-shadow: 0 0 18px var(--team-a-glow);
+    }
+
+    .team-melds.team-melds-b {
+      border-color: var(--team-b-border);
+      box-shadow: 0 0 18px var(--team-b-glow);
     }
 
     .team-melds-header {
@@ -421,7 +494,7 @@
       justify-content: space-between;
       margin-bottom: 10px;
       padding-bottom: 8px;
-      border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
       gap: 8px;
       flex-wrap: wrap;
     }
@@ -430,8 +503,10 @@
       font-size: 0.85rem;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--gold-bright);
     }
+
+    .team-melds-a .team-melds-header h3 { color: var(--team-a); }
+    .team-melds-b .team-melds-header h3 { color: var(--team-b); }
 
     .meld-piles {
       display: flex;
@@ -594,6 +669,13 @@
       flex-wrap: wrap;
     }
 
+    .btn-pair-sep {
+      width: 1px;
+      height: 22px;
+      background: rgba(212, 175, 55, 0.35);
+      margin: 0 10px;
+    }
+
     .hand-fan {
       display: flex;
       align-items: flex-end;
@@ -753,8 +835,8 @@
     <div class="hud-stats">
       <div class="stat-chip">Round <strong id="hudRound">1 / 4</strong></div>
       <div class="stat-chip">Min Meld <strong id="hudMinMeld">50 pts</strong></div>
-      <div class="stat-chip">Team A <strong id="hudScoreA">0</strong></div>
-      <div class="stat-chip">Team B <strong id="hudScoreB">0</strong></div>
+      <div class="stat-chip chip-team-a">TEAM A <strong id="hudScoreA">0</strong></div>
+      <div class="stat-chip chip-team-b">TEAM B <strong id="hudScoreB">0</strong></div>
     </div>
     <div class="top-actions">
       <button id="btnAudio" onclick="toggleAudio()">SFX: ON</button>
@@ -804,17 +886,17 @@
 
     <!-- Team Melds -->
     <section class="melds-grid">
-      <div class="team-melds">
+      <div class="team-melds team-melds-a">
         <div class="team-melds-header">
-          <h3 id="teamATitle">Your Team Melds</h3>
+          <h3 id="teamATitle">Your Team Melds (Team A)</h3>
           <span id="teamAMeldStatus" style="font-size:0.72rem; color:var(--text-muted);">Not melded yet</span>
         </div>
         <div class="meld-piles" id="meldsA"></div>
       </div>
 
-      <div class="team-melds">
+      <div class="team-melds team-melds-b">
         <div class="team-melds-header">
-          <h3 id="teamBTitle">Opponents Melds</h3>
+          <h3 id="teamBTitle">Opponents Melds (Team B)</h3>
           <span id="teamBMeldStatus" style="font-size:0.72rem; color:var(--text-muted);">Not melded yet</span>
         </div>
         <div class="meld-piles" id="meldsB"></div>
@@ -827,7 +909,10 @@
         <div class="hand-controls">
           <button class="primary" id="btnMeld" onclick="humanMeldSelected()">Meld Selected</button>
           <button id="btnDiscard" onclick="humanDiscardSelected()">Discard 1</button>
-          <button id="btnCommitStage" onclick="commitStagedMelds()" style="display:none;">Lock Initial Meld</button>
+          <span class="btn-pair-sep" aria-hidden="true"></span>
+          <button class="qol-draw" id="btnDraw2" onclick="humanDrawStock()">Draw 2</button>
+          <button class="qol-draw" id="btnPickup" onclick="humanTakeDiscard()">Pickup</button>
+          <button id="btnCommitStage" onclick="commitStagedMelds()" style="display:none; margin-left:8px;">Lock Initial Meld</button>
           <button class="danger" id="btnCancelStage" onclick="cancelStagedMelds()" style="display:none;">Cancel Staging</button>
         </div>
         <div class="hand-controls">
@@ -894,7 +979,7 @@
 
       <h3>Turn Flow</h3>
       <ul class="rules-list">
-        <li><strong>Draw:</strong> Click the Stock to draw <strong>2 cards</strong>, OR click the Discard Pile to take the top card plus the <strong>6 cards beneath it</strong> (requires 2 natural matching cards in hand to immediately meld it).</li>
+        <li><strong>Draw:</strong> Click <strong>Draw 2</strong> (or the Stock) to draw <strong>2 cards</strong>, OR click <strong>Pickup</strong> (or the Discard Pile) to take the top card plus the <strong>6 cards beneath it</strong> (requires 2 natural matching cards in hand to immediately meld it).</li>
         <li><strong>Meld:</strong> Start a new meld with at least <strong>3 cards</strong> of the same rank (suits don't matter, no runs). Every meld must always contain <strong>more natural cards than wilds</strong>.</li>
         <li><strong>Initial Meld Staging:</strong> Before your team's first meld in a round, select sets and click <strong>Meld Selected</strong> to stage them until you meet the round minimum, then click <strong>Lock Initial Meld</strong>.</li>
         <li><strong>Discard:</strong> Select 1 card and click <strong>Discard 1</strong> to end your turn. Always discard <strong>3s</strong> early—they cannot be melded and penalize you if caught in hand.</li>
@@ -903,7 +988,7 @@
       <h3>The Foot &amp; Going Out</h3>
       <ul class="rules-list">
         <li><strong>Picking Up the Foot:</strong> Once your Hand hits 0 cards (by melding or discarding), your Foot automatically loads into your hand.</li>
-        <li><strong>Going Out Requirements:</strong> To play or discard your final Foot card and end the round, your team needs at least <strong>2 Clean Books &amp; 2 Dirty Books</strong> in 4-Player mode (or <strong>1 Clean &amp; 1 Dirty</strong> in 2-Player mode). In 4-Player mode, you must confirm with your partner before going out.</li>
+        <li><strong>Going Out Requirements:</strong> To play or discard your final Foot card and end the round, your team needs at least <strong>2 Clean Books &amp; 2 Dirty Books</strong> in 4-Player mode (or <strong>1 Clean &amp; 1 Dirty</strong> in 2-Player mode). In 4-Player mode, you must confirm with your partner Helen before going out.</li>
         <li><strong>Scoring:</strong> Add Books + Melded Cards + Going Out Bonus, then <strong>subtract</strong> all cards left in your team's Hands and Feet. Highest total after 4 rounds wins.</li>
       </ul>
 
@@ -952,8 +1037,8 @@
         <thead>
           <tr>
             <th>Round</th>
-            <th>Team A</th>
-            <th>Team B</th>
+            <th style="color:var(--team-a);">Team A</th>
+            <th style="color:var(--team-b);">Team B</th>
           </tr>
         </thead>
         <tbody id="scoreTableBody"></tbody>
@@ -967,16 +1052,17 @@
   </div>
 
   <script>
-    const SAVE_KEY = 'hand_foot_canasta_vip_v1';
+    const SAVE_KEY = 'hand_foot_canasta_vip_v2';
     const ROUND_MINIMUMS = [50, 90, 120, 150];
     const SUITS = ['♠', '♥', '♦', '♣'];
     const RANKS = ['4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2', '3', 'JOKER'];
 
+    // Seats alternate teams: 0 (You, A), 1 (Alice, B), 2 (Helen - Partner, A), 3 (Frank, B)
     const AVATAR_CONFIG = [
       { name: 'You', file: 'user-avatar.png', initials: 'YO' },
       { name: 'Alice', file: 'alice-avatar.png', initials: 'AL' },
-      { name: 'Frank (Partner)', file: 'frank-avatar.png', initials: 'FR' },
-      { name: 'Helen', file: 'helen-avatar.png', initials: 'HE' }
+      { name: 'Helen (Partner)', file: 'helen-avatar.png', initials: 'HE' },
+      { name: 'Frank', file: 'frank-avatar.png', initials: 'FR' }
     ];
 
     let audioEnabled = true;
@@ -1334,7 +1420,7 @@
           return;
         }
         if (state.numPlayers === 4) {
-          const ok = confirm('Ask your partner Frank: "May I go out?"\nClick OK if Frank approves.');
+          const ok = confirm('Ask your partner Helen: "May I go out?"\nClick OK if Helen approves.');
           if (!ok) return;
         }
       }
@@ -1570,16 +1656,18 @@
       const seatsRow = document.getElementById('seatsRow');
       seatsRow.innerHTML = '';
       state.players.forEach((p, idx) => {
+        const teamClass = p.team === 'A' ? 'team-a' : 'team-b';
+        const ringClass = p.team === 'A' ? 'ring-team-a' : 'ring-team-b';
         const div = document.createElement('div');
         div.className = 'seat-card' + (idx === state.currentPlayer && !state.roundOver ? ' active-turn' : '');
         div.innerHTML = `
-          <div class="avatar-ring">
+          <div class="avatar-ring ${ringClass}">
             <img src="${p.avatar}" alt="${p.name}" onerror="this.style.display='none'; this.parentElement.textContent='${p.initials}';" />
           </div>
           <div class="seat-info">
             <div class="seat-name">
               <span>${p.name}</span>
-              <span class="team-tag">Team ${p.team}</span>
+              <span class="team-tag ${teamClass}">TEAM ${p.team}</span>
             </div>
             <div class="seat-meta">
               <span>${p.inFoot ? 'Foot' : 'Hand'}: <strong>${p.hand.length}</strong></span>
@@ -1602,7 +1690,7 @@
       document.getElementById('turnStatus').textContent = state.roundOver
         ? 'Round Complete — Check Scorecard.'
         : (activeP.isHuman
-            ? (state.phase === 'draw' ? 'Your Turn — Draw 2 cards or take the Discard Pile.' : 'Your Turn — Meld sets or Discard 1 card.')
+            ? (state.phase === 'draw' ? 'Your Turn — Draw 2 cards or Pickup the Discard Pile.' : 'Your Turn — Meld sets or Discard 1 card.')
             : `${activeP.name} is thinking...`);
       document.getElementById('phasePill').textContent = state.roundOver ? 'ROUND OVER' : (state.phase === 'draw' ? 'DRAW PHASE' : 'PLAY PHASE');
 
@@ -1636,9 +1724,13 @@
       const sorted = getSortedHand(state.players[0].hand);
       sorted.forEach(c => handBox.appendChild(createCardEl(c, true)));
 
+      const isMyDraw = !state.roundOver && state.currentPlayer === 0 && state.phase === 'draw';
       const isMyPlay = !state.roundOver && state.currentPlayer === 0 && state.phase === 'play';
+
       document.getElementById('btnMeld').disabled = !isMyPlay;
       document.getElementById('btnDiscard').disabled = !isMyPlay;
+      document.getElementById('btnDraw2').disabled = !isMyDraw;
+      document.getElementById('btnPickup').disabled = !isMyDraw || state.discard.length === 0;
     }
 
     function openRulesModal() { document.getElementById('rulesModal').classList.add('open'); }
@@ -1667,7 +1759,7 @@
       state.roundHistory.forEach(r => {
         tbody.innerHTML += `<tr><td>Round ${r.round}</td><td>${r.A}</td><td>${r.B}</td></tr>`;
       });
-      tbody.innerHTML += `<tr><th>Total</th><th>${state.scores.A}</th><th>${state.scores.B}</th></tr>`;
+      tbody.innerHTML += `<tr><th>Total</th><th style="color:var(--team-a);">${state.scores.A}</th><th style="color:var(--team-b);">${state.scores.B}</th></tr>`;
 
       const br = document.getElementById('roundBreakdown');
       if (resA && resB) {
