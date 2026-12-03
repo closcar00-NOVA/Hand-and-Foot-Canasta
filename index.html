@@ -88,6 +88,7 @@
       color: var(--gold-bright);
       background: rgba(212, 175, 55, 0.12);
       letter-spacing: 0.08em;
+      white-space: nowrap;
     }
 
     .hud-stats {
@@ -415,6 +416,26 @@
       flex-wrap: wrap;
     }
 
+    .last-update-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(212, 175, 55, 0.2);
+      font-size: 0.78rem;
+      color: #e4eadf;
+    }
+
+    .last-update-text {
+      flex: 1;
+      min-width: 0;
+      font-weight: 600;
+      color: #d9e6df;
+    }
+
     .staging-bar {
       background: rgba(212, 175, 55, 0.08);
       border: 1px solid var(--gold-dim);
@@ -584,11 +605,15 @@
       cursor: pointer;
       transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
       flex-shrink: 0;
+    }
+
+    /* Only animate top discard pile card, never the player's hand cards */
+    .piles-panel .card {
       animation: dealIn 0.24s ease-out;
     }
 
     @keyframes dealIn {
-      from { opacity: 0; transform: translateY(-14px) scale(0.94); }
+      from { opacity: 0; transform: translateY(-10px) scale(0.95); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
@@ -899,6 +924,12 @@
           <span id="phasePill" class="brand-pill">DRAW PHASE</span>
         </div>
 
+        <!-- Persistent Last Update Row -->
+        <div class="last-update-row">
+          <span class="last-update-text" id="lastUpdateText">Match ready — Deal Round 1!</span>
+          <span class="brand-pill">LAST UPDATE</span>
+        </div>
+
         <!-- Meld & Book Clarity Bar -->
         <div class="staging-bar">
           <div class="staging-meter" id="stagingMeter">
@@ -1084,6 +1115,7 @@
 
   <script>
     const SAVE_KEY = 'hand_foot_canasta_vip_v2';
+    const AI_TURN_DELAY_MS = 1800; // Natural table pace for AI players
     const ROUND_MINIMUMS = [50, 90, 120, 150];
     const SUITS = ['♠', '♥', '♦', '♣'];
     const RANKS = ['4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2', '3', 'JOKER'];
@@ -1124,12 +1156,18 @@
       document.getElementById('btnAudio').textContent = audioEnabled ? 'SFX: ON' : 'SFX: OFF';
     }
 
-    function showBanner(msg) {
+    function showBanner(msg, persistInLog = true) {
       const el = document.getElementById('alertBanner');
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.remove('show'), 2600);
+      el._t = setTimeout(() => el.classList.remove('show'), 5000);
+
+      if (persistInLog && state) {
+        state.lastUpdate = msg;
+        const logEl = document.getElementById('lastUpdateText');
+        if (logEl) logEl.textContent = msg;
+      }
     }
 
     function cardPoints(card) {
@@ -1201,7 +1239,8 @@
         scores: { A: 0, B: 0 },
         roundHistory: [],
         roundOver: false,
-        matchOver: false
+        matchOver: false,
+        lastUpdate: 'Round 1 dealt — Minimum initial meld is 50 pts.'
       };
       closeSetupModal();
       dealRound();
@@ -1240,6 +1279,7 @@
       state.phase = 'draw';
       state.roundOver = false;
       state.lastLockedKey = null;
+      state.lastUpdate = `Round ${state.round} dealt — Minimum initial meld is ${ROUND_MINIMUMS[state.round - 1]} pts.`;
       selectedIds.clear();
       stagedMelds = [];
 
@@ -1296,13 +1336,13 @@
       if (state.discard.length === 0) return;
       const top = state.discard[state.discard.length - 1];
       if (top.rank === '3' || isWild(top)) {
-        showBanner('Cannot pick up a 3 or Wild from Discard.');
+        showBanner('Cannot pick up a 3 or Wild from Discard.', false);
         return;
       }
       const p = state.players[0];
       const naturals = p.hand.filter(c => c.rank === top.rank);
       if (naturals.length < 2) {
-        showBanner(`Need 2 natural ${top.rank}s in hand to take the Discard Pile.`);
+        showBanner(`Need 2 natural ${top.rank}s in hand to take the Discard Pile.`, false);
         return;
       }
       const takeCount = Math.min(7, state.discard.length);
@@ -1323,6 +1363,7 @@
         stagedMelds.push({ rank: top.rank, cards: newSet });
       }
       state.phase = 'play';
+      state.lastUpdate = `You picked up the Discard Pile with ${top.rank}s.`;
       playTone(580, 0.1);
       saveGame();
       render();
@@ -1348,20 +1389,20 @@
       if (chosen.length === 0) return;
 
       if (chosen.some(c => c.rank === '3')) {
-        showBanner('3s cannot be melded — discard them!');
+        showBanner('3s cannot be melded — discard them!', false);
         return;
       }
 
       const naturals = chosen.filter(c => !isWild(c));
       const wilds = chosen.filter(isWild);
       if (naturals.length === 0) {
-        showBanner('Every meld requires natural cards.');
+        showBanner('Every meld requires natural cards.', false);
         return;
       }
 
       const rank = naturals[0].rank;
       if (!naturals.every(c => c.rank === rank)) {
-        showBanner('Selected natural cards must share the same rank.');
+        showBanner('Selected natural cards must share the same rank.', false);
         return;
       }
 
@@ -1371,12 +1412,12 @@
       const totalWild = existing.filter(isWild).length + wilds.length;
 
       if (totalNat <= totalWild) {
-        showBanner('Melds must always have more natural cards than wilds.');
+        showBanner('Melds must always have more natural cards than wilds.', false);
         return;
       }
 
       if (existing.length === 0 && chosen.length < 3) {
-        showBanner('A new meld requires at least 3 cards.');
+        showBanner('A new meld requires at least 3 cards.', false);
         return;
       }
 
@@ -1408,13 +1449,14 @@
     function commitStagedMelds() {
       const minPts = ROUND_MINIMUMS[state.round - 1];
       if (stagedPoints() < minPts) {
-        showBanner(`Need at least ${minPts} points to lock your initial meld.`);
+        showBanner(`Need at least ${minPts} points to lock your initial meld.`, false);
         return;
       }
       state.teams.A.hasInitialMeld = true;
       stagedMelds.forEach(m => addCardsToTeamMeld('A', m.rank, m.cards));
       stagedMelds = [];
       checkFootPickup(state.players[0]);
+      showBanner('Your Team unlocked Initial Meld!');
       playTone(740, 0.16);
       saveGame();
       render();
@@ -1431,11 +1473,11 @@
     function humanDiscardSelected() {
       if (state.roundOver || state.currentPlayer !== 0 || state.phase !== 'play') return;
       if (stagedMelds.length > 0) {
-        showBanner('Lock or cancel your staged initial meld before discarding.');
+        showBanner('Lock or cancel your staged initial meld before discarding.', false);
         return;
       }
       if (selectedIds.size !== 1) {
-        showBanner('Select exactly 1 card to discard.');
+        showBanner('Select exactly 1 card to discard.', false);
         return;
       }
       const p = state.players[0];
@@ -1446,7 +1488,7 @@
       if (p.inFoot && p.hand.length === 1) {
         if (!canGoOut('A')) {
           const req = requiredBooks();
-          showBanner(`Need ${req.clean} Clean & ${req.dirty} Dirty books to go out.`);
+          showBanner(`Need ${req.clean} Clean & ${req.dirty} Dirty books to go out.`, false);
           return;
         }
         if (state.numPlayers === 4) {
@@ -1479,7 +1521,7 @@
       render();
 
       if (!state.players[state.currentPlayer].isHuman && !state.roundOver) {
-        setTimeout(runAITurn, 650);
+        setTimeout(runAITurn, AI_TURN_DELAY_MS);
       }
     }
 
@@ -1510,6 +1552,7 @@
             p.hand = p.hand.filter(c => !ids.has(c.id));
             addCardsToTeamMeld(p.team, rank, arr);
           });
+          showBanner(`${p.name} unlocked Team ${p.team}'s Initial Meld!`);
         }
       } else {
         Object.entries(byRank).forEach(([rank, arr]) => {
@@ -1569,6 +1612,10 @@
       state.scores.B += resB.total;
       state.roundHistory.push({ round: state.round, A: resA.total, B: resB.total });
       if (state.round >= 4) state.matchOver = true;
+
+      state.lastUpdate = goingOutTeam
+        ? `Round ${state.round} ended — Team ${goingOutTeam} went out!`
+        : `Round ${state.round} ended — Stock depleted.`;
 
       saveGame();
       render();
@@ -1682,6 +1729,10 @@
       document.getElementById('hudScoreB').textContent = state.scores.B;
       document.getElementById('stockCount').textContent = state.stock.length;
       document.getElementById('discardCount').textContent = state.discard.length;
+
+      if (state.lastUpdate) {
+        document.getElementById('lastUpdateText').textContent = state.lastUpdate;
+      }
 
       const seatsRow = document.getElementById('seatsRow');
       seatsRow.innerHTML = '';
@@ -1821,7 +1872,7 @@
     if (loadGame()) {
       render();
       if (!state.players[state.currentPlayer].isHuman && !state.roundOver) {
-        setTimeout(runAITurn, 700);
+        setTimeout(runAITurn, AI_TURN_DELAY_MS);
       }
     } else {
       state = { numPlayers: 4, stackSize: 13, round: 1, scores: { A: 0, B: 0 }, roundHistory: [], roundOver: false, matchOver: false };
