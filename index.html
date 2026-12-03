@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hand & Foot Canasta — VIP Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #060908;
+      --felt-base: #0b3d28;
+      --felt-deep: #052014;
+      --gold: #d4af37;
+      --gold-bright: #f7df8b;
+      --gold-dim: rgba(212, 175, 55, 0.35);
+      --panel: rgba(8, 13, 11, 0.9);
+      --panel-border: rgba(212, 175, 55, 0.45);
+      --text-main: #f5f2e8;
+      --text-muted: #a6b4ac;
+      --red-card: #d62828;
+      --black-card: #15181c;
+      --wild-glow: #00e5ff;
+      --clean-badge: #2ecc71;
+      --dirty-badge: #f39c12;
+      --danger: #e74c3c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(16, 92, 59, 0.72) 0%, rgba(5, 29, 19, 0.94) 72%, #030a07 100%),
+        url('green-felt-texture.png') center/cover no-repeat fixed,
+        var(--felt-deep);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      background: rgba(5, 8, 7, 0.92);
+      border-bottom: 1px solid var(--panel-border);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: 0.1em;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--gold-bright);
+      text-transform: uppercase;
+    }
+
+    .brand-pill {
+      font-size: 0.68rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      background: rgba(212, 175, 55, 0.12);
+      letter-spacing: 0.08em;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-chip {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--gold-dim);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-chip strong { color: var(--gold-bright); }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: 'Montserrat', sans-serif;
+      cursor: pointer;
+      border: 1px solid var(--gold);
+      background: linear-gradient(180deg, rgba(212, 175, 55, 0.22), rgba(140, 108, 22, 0.18));
+      color: var(--gold-bright);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.76rem;
+      letter-spacing: 0.05em;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(212, 175, 55, 0.25);
+      background: linear-gradient(180deg, rgba(212, 175, 55, 0.34), rgba(140, 108, 22, 0.28));
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    button.primary {
+      background: linear-gradient(180deg, #f3d576, #c59824);
+      color: #111;
+      border-color: #ffe89e;
+    }
+
+    button.danger {
+      border-color: rgba(231, 76, 60, 0.7);
+      color: #ff9c91;
+      background: rgba(231, 76, 60, 0.14);
+    }
+
+    /* Alert Banner (Foot Pickup & Book Lock) */
+    .alert-banner {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-24px);
+      background: linear-gradient(90deg, #101714, #201a08, #101714);
+      border: 1.5px solid var(--gold-bright);
+      color: var(--gold-bright);
+      padding: 10px 24px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 22px rgba(212, 175, 55, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 60;
+      text-align: center;
+    }
+
+    .alert-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Main Table Layout */
+    .table-wrap {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 14px 16px 26px;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 14px;
+    }
+
+    /* Seats Row */
+    .seats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .seat-card {
+      background: var(--panel);
+      border: 1px solid var(--gold-dim);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .seat-card.active-turn {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 18px rgba(212, 175, 55, 0.35);
+    }
+
+    .avatar-ring {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      background: radial-gradient(circle, #1f3329, #09110d);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: var(--gold-bright);
+      font-size: 0.95rem;
+      position: relative;
+    }
+
+    .avatar-ring img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .seat-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .seat-name {
+      font-weight: 700;
+      font-size: 0.84rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .team-tag {
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(212, 175, 55, 0.16);
+      color: var(--gold-bright);
+      border: 1px solid var(--gold-dim);
+    }
+
+    .seat-meta {
+      margin-top: 4px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .foot-badge {
+      color: #7ef7b4;
+      font-weight: 700;
+    }
+
+    /* Center Arena: Stock, Discard & Status */
+    .center-arena {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .center-arena { grid-template-columns: 1fr; }
+    }
+
+    .piles-panel, .status-panel {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .piles-panel {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .pile-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pile-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .card-back {
+      width: 78px;
+      height: 112px;
+      border-radius: 10px;
+      background:
+        repeating-linear-gradient(45deg, rgba(212,175,55,0.16) 0 6px, transparent 6px 12px),
+        linear-gradient(145deg, #1b2d24, #08120d);
+      border: 2px solid var(--gold);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold-bright);
+      font-weight: 800;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .card-back:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px rgba(212, 175, 55, 0.25);
+    }
+
+    /* Status & Initial Meld Staging Clarity */
+    .status-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .turn-banner {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .staging-bar {
+      background: rgba(212, 175, 55, 0.08);
+      border: 1px solid var(--gold-dim);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .staging-meter {
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .staging-meter .ok { color: var(--clean-badge); }
+    .staging-meter .need { color: #f6c95e; }
+
+    .book-progress {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.74rem;
+    }
+
+    .badge-clean {
+      background: rgba(46, 204, 113, 0.16);
+      border: 1px solid rgba(46, 204, 113, 0.65);
+      color: #8af7b7;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .badge-dirty {
+      background: rgba(243, 156, 18, 0.16);
+      border: 1px solid rgba(243, 156, 18, 0.65);
+      color: #ffd085;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    /* Melds Board */
+    .melds-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .melds-grid { grid-template-columns: 1fr; }
+    }
+
+    .team-melds {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      min-height: 155px;
+    }
+
+    .team-melds-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .team-melds-header h3 {
+      font-size: 0.85rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+    }
+
+    .meld-piles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .meld-pile {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 8px 10px;
+      min-width: 118px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .meld-pile:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+    }
+
+    .meld-pile.book-clean {
+      border-color: var(--clean-badge);
+      box-shadow: 0 0 16px rgba(46, 204, 113, 0.28);
+    }
+
+    .meld-pile.book-dirty {
+      border-color: var(--dirty-badge);
+      box-shadow: 0 0 16px rgba(243, 156, 18, 0.28);
+    }
+
+    .meld-pile.just-locked {
+      animation: goldBookLock 1.2s ease;
+    }
+
+    @keyframes goldBookLock {
+      0% { box-shadow: 0 0 0 rgba(247, 223, 139, 0); transform: scale(1); }
+      40% { box-shadow: 0 0 32px rgba(247, 223, 139, 0.95); transform: scale(1.06); }
+      100% { box-shadow: 0 0 16px rgba(212, 175, 55, 0.35); transform: scale(1); }
+    }
+
+    .meld-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .meld-sub {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    /* Playing Cards */
+    .card {
+      width: 76px;
+      height: 110px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #ffffff, #f2efe6);
+      color: var(--black-card);
+      border: 1.5px solid #d5ccb8;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px 7px;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      flex-shrink: 0;
+      animation: dealIn 0.24s ease-out;
+    }
+
+    @keyframes dealIn {
+      from { opacity: 0; transform: translateY(-14px) scale(0.94); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .card.red { color: var(--red-card); }
+    .card.wild {
+      background: linear-gradient(180deg, #fffdf4, #e7fbff);
+      border-color: var(--wild-glow);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.35), 0 6px 14px rgba(0,0,0,0.45);
+    }
+
+    .card.penalty-red3 {
+      border-color: var(--danger);
+      background: linear-gradient(180deg, #fff5f5, #ffe0e0);
+    }
+
+    .card.selected {
+      transform: translateY(-16px) !important;
+      border: 2px solid var(--gold-bright);
+      box-shadow: 0 0 18px rgba(247, 223, 139, 0.75), 0 14px 20px rgba(0,0,0,0.55);
+      z-index: 25 !important;
+    }
+
+    .card-corner {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      line-height: 1;
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    .card-corner.bottom {
+      align-items: flex-end;
+      transform: rotate(180deg);
+    }
+
+    .card-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 1.45rem;
+      font-weight: 800;
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .card-pts {
+      position: absolute;
+      bottom: 4px;
+      left: 6px;
+      font-size: 0.58rem;
+      font-weight: 800;
+      opacity: 0.7;
+    }
+
+    /* Player Hand Dock */
+    .hand-dock {
+      background: var(--panel);
+      border: 1.5px solid var(--gold);
+      border-radius: 16px;
+      padding: 14px 16px 16px;
+      box-shadow: 0 -4px 28px rgba(0,0,0,0.45);
+    }
+
+    .hand-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .hand-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hand-fan {
+      display: flex;
+      align-items: flex-end;
+      overflow-x: auto;
+      padding: 20px 10px 8px;
+      min-height: 140px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--gold-dim) transparent;
+    }
+
+    .hand-fan .card {
+      margin-left: -26px;
+    }
+
+    .hand-fan .card:first-child {
+      margin-left: 0;
+    }
+
+    .hand-fan .card:hover {
+      transform: translateY(-10px);
+      z-index: 20;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 4, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 80;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #0b120f;
+      border: 1.5px solid var(--gold);
+      border-radius: 16px;
+      max-width: 660px;
+      width: 100%;
+      padding: 20px 22px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.75);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+    }
+
+    .modal h2 {
+      color: var(--gold-bright);
+      font-size: 1.08rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin: 0;
+    }
+
+    .modal h3 {
+      color: var(--gold-bright);
+      font-size: 0.82rem;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin: 14px 0 6px;
+    }
+
+    .modal table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      margin: 8px 0 12px;
+    }
+
+    .modal th, .modal td {
+      border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+      padding: 7px 6px;
+      text-align: left;
+    }
+
+    .modal th { color: var(--gold-bright); }
+
+    .rules-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 620px) {
+      .rules-grid { grid-template-columns: 1fr; }
+    }
+
+    .rules-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--gold-dim);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .rules-list {
+      padding-left: 18px;
+      font-size: 0.78rem;
+      line-height: 1.55;
+      color: #dce4df;
+    }
+
+    .rules-list li {
+      margin-bottom: 5px;
+    }
+
+    .rules-list strong {
+      color: var(--gold-bright);
+    }
+
+    .pts-pos { color: #8af7b7; font-weight: 700; }
+    .pts-neg { color: #ff8a80; font-weight: 700; }
+    .pts-wild { color: var(--wild-glow); font-weight: 700; }
+
+    .form-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.84rem;
+    }
+
+    select {
+      background: #121f19;
+      color: var(--gold-bright);
+      border: 1px solid var(--gold-dim);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span>Hand &amp; Foot Canasta</span>
+      <span class="brand-pill" id="autosaveBadge">AUTO-SAVE ON</span>
+    </div>
+    <div class="hud-stats">
+      <div class="stat-chip">Round <strong id="hudRound">1 / 4</strong></div>
+      <div class="stat-chip">Min Meld <strong id="hudMinMeld">50 pts</strong></div>
+      <div class="stat-chip">Team A <strong id="hudScoreA">0</strong></div>
+      <div class="stat-chip">Team B <strong id="hudScoreB">0</strong></div>
+    </div>
+    <div class="top-actions">
+      <button id="btnAudio" onclick="toggleAudio()">SFX: ON</button>
+      <button onclick="openRulesModal()">Rules</button>
+      <button onclick="openScoreModal()">Scorecard</button>
+      <button onclick="openSetupModal()">New Match</button>
+    </div>
+  </header>
+
+  <div class="alert-banner" id="alertBanner"></div>
+
+  <main class="table-wrap">
+    <!-- Player Seats -->
+    <section class="seats-row" id="seatsRow"></section>
+
+    <!-- Center Arena -->
+    <section class="center-arena">
+      <div class="piles-panel">
+        <div class="pile-box">
+          <div class="pile-label">Draw Pile (<span id="stockCount">0</span>)</div>
+          <div class="card-back" onclick="humanDrawStock()" title="Draw 2 cards">
+            <span>DRAW 2</span>
+            <span style="font-size:0.64rem; opacity:0.75; margin-top:4px;">STOCK</span>
+          </div>
+        </div>
+        <div class="pile-box">
+          <div class="pile-label">Discard Pile (<span id="discardCount">0</span>)</div>
+          <div id="discardTopSlot" onclick="humanTakeDiscard()" title="Take top discard + 6 beneath (requires 2 natural matches)"></div>
+        </div>
+      </div>
+
+      <div class="status-panel">
+        <div class="turn-banner">
+          <span id="turnStatus">Your Turn — Draw 2 cards or take the Discard Pile.</span>
+          <span id="phasePill" class="brand-pill">DRAW PHASE</span>
+        </div>
+
+        <!-- Meld & Book Clarity Bar -->
+        <div class="staging-bar">
+          <div class="staging-meter" id="stagingMeter">
+            Initial Meld: <span class="need">0 / 50 pts</span>
+          </div>
+          <div class="book-progress" id="bookProgress"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Team Melds -->
+    <section class="melds-grid">
+      <div class="team-melds">
+        <div class="team-melds-header">
+          <h3 id="teamATitle">Your Team Melds</h3>
+          <span id="teamAMeldStatus" style="font-size:0.72rem; color:var(--text-muted);">Not melded yet</span>
+        </div>
+        <div class="meld-piles" id="meldsA"></div>
+      </div>
+
+      <div class="team-melds">
+        <div class="team-melds-header">
+          <h3 id="teamBTitle">Opponents Melds</h3>
+          <span id="teamBMeldStatus" style="font-size:0.72rem; color:var(--text-muted);">Not melded yet</span>
+        </div>
+        <div class="meld-piles" id="meldsB"></div>
+      </div>
+    </section>
+
+    <!-- Human Hand Dock -->
+    <section class="hand-dock">
+      <div class="hand-toolbar">
+        <div class="hand-controls">
+          <button class="primary" id="btnMeld" onclick="humanMeldSelected()">Meld Selected</button>
+          <button id="btnDiscard" onclick="humanDiscardSelected()">Discard 1</button>
+          <button id="btnCommitStage" onclick="commitStagedMelds()" style="display:none;">Lock Initial Meld</button>
+          <button class="danger" id="btnCancelStage" onclick="cancelStagedMelds()" style="display:none;">Cancel Staging</button>
+        </div>
+        <div class="hand-controls">
+          <button id="btnSort" onclick="toggleSortMode()">Sort: Rank</button>
+          <button onclick="clearSelection()">Clear Selection</button>
+        </div>
+      </div>
+      <div class="hand-fan" id="humanHand"></div>
+    </section>
+  </main>
+
+  <!-- Rules & Card Values Modal -->
+  <div class="modal-backdrop" id="rulesModal" onclick="handleBackdropClose(event, 'rulesModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Rules &amp; Card Values Reference</h2>
+        <button onclick="closeRulesModal()">Close</button>
+      </div>
+
+      <div class="rules-grid">
+        <div class="rules-box">
+          <h3 style="margin-top:0;">Card Point Values</h3>
+          <table style="margin-bottom:0;">
+            <thead>
+              <tr><th>Card</th><th>Role</th><th>Points</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Joker</strong></td><td class="pts-wild">Wild</td><td class="pts-pos">+50</td></tr>
+              <tr><td><strong>2</strong></td><td class="pts-wild">Wild</td><td class="pts-pos">+20</td></tr>
+              <tr><td><strong>Ace</strong></td><td>Natural</td><td class="pts-pos">+20</td></tr>
+              <tr><td><strong>8 – King</strong></td><td>Natural</td><td class="pts-pos">+10</td></tr>
+              <tr><td><strong>4 – 7</strong></td><td>Natural</td><td class="pts-pos">+5</td></tr>
+              <tr><td><strong>Black 3 (♠♣)</strong></td><td>Discard only</td><td class="pts-neg">-5</td></tr>
+              <tr><td><strong>Red 3 (♥♦)</strong></td><td>Discard only</td><td class="pts-neg">-100</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="rules-box">
+          <h3 style="margin-top:0;">Round Minimums &amp; Bonuses</h3>
+          <table>
+            <thead>
+              <tr><th>Round</th><th>First Meld Minimum</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Round 1</td><td><strong>50 pts</strong></td></tr>
+              <tr><td>Round 2</td><td><strong>90 pts</strong></td></tr>
+              <tr><td>Round 3</td><td><strong>120 pts</strong></td></tr>
+              <tr><td>Round 4</td><td><strong>150 pts</strong></td></tr>
+            </tbody>
+          </table>
+          <table style="margin-bottom:0;">
+            <thead>
+              <tr><th>Bonus</th><th>Value</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><span class="badge-clean">Clean Book</span> (7 naturals)</td><td class="pts-pos">+500</td></tr>
+              <tr><td><span class="badge-dirty">Dirty Book</span> (7 w/ wilds)</td><td class="pts-pos">+300</td></tr>
+              <tr><td><strong>Going Out First</strong></td><td class="pts-pos">+100</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h3>Turn Flow</h3>
+      <ul class="rules-list">
+        <li><strong>Draw:</strong> Click the Stock to draw <strong>2 cards</strong>, OR click the Discard Pile to take the top card plus the <strong>6 cards beneath it</strong> (requires 2 natural matching cards in hand to immediately meld it).</li>
+        <li><strong>Meld:</strong> Start a new meld with at least <strong>3 cards</strong> of the same rank (suits don't matter, no runs). Every meld must always contain <strong>more natural cards than wilds</strong>.</li>
+        <li><strong>Initial Meld Staging:</strong> Before your team's first meld in a round, select sets and click <strong>Meld Selected</strong> to stage them until you meet the round minimum, then click <strong>Lock Initial Meld</strong>.</li>
+        <li><strong>Discard:</strong> Select 1 card and click <strong>Discard 1</strong> to end your turn. Always discard <strong>3s</strong> early—they cannot be melded and penalize you if caught in hand.</li>
+      </ul>
+
+      <h3>The Foot &amp; Going Out</h3>
+      <ul class="rules-list">
+        <li><strong>Picking Up the Foot:</strong> Once your Hand hits 0 cards (by melding or discarding), your Foot automatically loads into your hand.</li>
+        <li><strong>Going Out Requirements:</strong> To play or discard your final Foot card and end the round, your team needs at least <strong>2 Clean Books &amp; 2 Dirty Books</strong> in 4-Player mode (or <strong>1 Clean &amp; 1 Dirty</strong> in 2-Player mode). In 4-Player mode, you must confirm with your partner before going out.</li>
+        <li><strong>Scoring:</strong> Add Books + Melded Cards + Going Out Bonus, then <strong>subtract</strong> all cards left in your team's Hands and Feet. Highest total after 4 rounds wins.</li>
+      </ul>
+
+      <div style="margin-top:16px; display:flex; justify-content:flex-end;">
+        <button class="primary" onclick="closeRulesModal()">Back to Table</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Setup Modal -->
+  <div class="modal-backdrop" id="setupModal" onclick="handleBackdropClose(event, 'setupModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>New Hand &amp; Foot Match</h2>
+        <button onclick="closeSetupModal()">Close</button>
+      </div>
+      <div class="form-row">
+        <label>Game Mode</label>
+        <select id="optPlayers">
+          <option value="4" selected>4 Players (2v2 Partnerships)</option>
+          <option value="2">2 Players (1v1)</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Cards per Hand &amp; Foot</label>
+        <select id="optStackSize">
+          <option value="13" selected>13 Cards (Video Standard)</option>
+          <option value="11">11 Cards (Classic)</option>
+        </select>
+      </div>
+      <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+        <button onclick="closeSetupModal()">Cancel</button>
+        <button class="primary" onclick="startNewMatch()">Deal Round 1</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scorecard Modal -->
+  <div class="modal-backdrop" id="scoreModal" onclick="handleBackdropClose(event, 'scoreModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="scoreModalTitle">4-Round Scorecard</h2>
+        <button onclick="closeScoreModal()">Close</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Round</th>
+            <th>Team A</th>
+            <th>Team B</th>
+          </tr>
+        </thead>
+        <tbody id="scoreTableBody"></tbody>
+      </table>
+      <div id="roundBreakdown" style="font-size:0.78rem; color:var(--text-muted); margin-bottom:14px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button onclick="closeScoreModal()">Close</button>
+        <button class="primary" id="btnNextRound" onclick="advanceRound()" style="display:none;">Deal Next Round</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAVE_KEY = 'hand_foot_canasta_vip_v1';
+    const ROUND_MINIMUMS = [50, 90, 120, 150];
+    const SUITS = ['♠', '♥', '♦', '♣'];
+    const RANKS = ['4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2', '3', 'JOKER'];
+
+    const AVATAR_CONFIG = [
+      { name: 'You', file: 'user-avatar.png', initials: 'YO' },
+      { name: 'Alice', file: 'alice-avatar.png', initials: 'AL' },
+      { name: 'Frank (Partner)', file: 'frank-avatar.png', initials: 'FR' },
+      { name: 'Helen', file: 'helen-avatar.png', initials: 'HE' }
+    ];
+
+    let audioEnabled = true;
+    let audioCtx = null;
+    let state = null;
+    let selectedIds = new Set();
+    let stagedMelds = [];
+    let sortMode = 'rank';
+
+    function playTone(freq, dur = 0.08, type = 'triangle', vol = 0.08) {
+      if (!audioEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      document.getElementById('btnAudio').textContent = audioEnabled ? 'SFX: ON' : 'SFX: OFF';
+    }
+
+    function showBanner(msg) {
+      const el = document.getElementById('alertBanner');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function cardPoints(card) {
+      if (card.rank === 'JOKER') return 50;
+      if (card.rank === '2' || card.rank === 'A') return 20;
+      if (['8', '9', '10', 'J', 'Q', 'K'].includes(card.rank)) return 10;
+      if (['4', '5', '6', '7'].includes(card.rank)) return 5;
+      if (card.rank === '3') return (card.suit === '♥' || card.suit === '♦') ? -100 : -5;
+      return 0;
+    }
+
+    function isWild(card) {
+      return card.rank === '2' || card.rank === 'JOKER';
+    }
+
+    function isRed(card) {
+      return card.suit === '♥' || card.suit === '♦';
+    }
+
+    function buildShoe(numPlayers) {
+      const decks = numPlayers + 1;
+      const shoe = [];
+      let uid = 1;
+      for (let d = 0; d < decks; d++) {
+        for (const suit of SUITS) {
+          for (const rank of ['A','2','3','4','5','6','7','8','9','10','J','Q','K']) {
+            shoe.push({ id: `c_${uid++}`, rank, suit });
+          }
+        }
+        shoe.push({ id: `c_${uid++}`, rank: 'JOKER', suit: '★' });
+        shoe.push({ id: `c_${uid++}`, rank: 'JOKER', suit: '★' });
+      }
+      for (let i = shoe.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shoe[i], shoe[j]] = [shoe[j], shoe[i]];
+      }
+      return shoe;
+    }
+
+    function saveGame() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+        const badge = document.getElementById('autosaveBadge');
+        badge.textContent = 'SAVED';
+        setTimeout(() => { badge.textContent = 'AUTO-SAVE ON'; }, 900);
+      } catch (e) {}
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.players && parsed.teams) {
+          state = parsed;
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function startNewMatch() {
+      const numPlayers = parseInt(document.getElementById('optPlayers').value, 10);
+      const stackSize = parseInt(document.getElementById('optStackSize').value, 10);
+      state = {
+        numPlayers,
+        stackSize,
+        round: 1,
+        scores: { A: 0, B: 0 },
+        roundHistory: [],
+        roundOver: false,
+        matchOver: false
+      };
+      closeSetupModal();
+      dealRound();
+    }
+
+    function dealRound() {
+      const shoe = buildShoe(state.numPlayers);
+      const players = [];
+      for (let i = 0; i < state.numPlayers; i++) {
+        const cfg = state.numPlayers === 2
+          ? (i === 0 ? AVATAR_CONFIG[0] : AVATAR_CONFIG[1])
+          : AVATAR_CONFIG[i];
+        const team = (i % 2 === 0) ? 'A' : 'B';
+        players.push({
+          id: i,
+          name: cfg.name,
+          avatar: cfg.file,
+          initials: cfg.initials,
+          isHuman: i === 0,
+          team,
+          hand: shoe.splice(0, state.stackSize),
+          foot: shoe.splice(0, state.stackSize),
+          inFoot: false
+        });
+      }
+
+      const discard = [shoe.pop()];
+      state.players = players;
+      state.stock = shoe;
+      state.discard = discard;
+      state.teams = {
+        A: { hasInitialMeld: false, melds: {} },
+        B: { hasInitialMeld: false, melds: {} }
+      };
+      state.currentPlayer = 0;
+      state.phase = 'draw';
+      state.roundOver = false;
+      state.lastLockedKey = null;
+      selectedIds.clear();
+      stagedMelds = [];
+
+      playTone(440, 0.1);
+      saveGame();
+      render();
+    }
+
+    function countBooks(teamKey) {
+      let clean = 0, dirty = 0;
+      const melds = state.teams[teamKey].melds;
+      Object.values(melds).forEach(cards => {
+        if (cards.length >= 7) {
+          const hasWild = cards.some(isWild);
+          if (hasWild) dirty++; else clean++;
+        }
+      });
+      return { clean, dirty };
+    }
+
+    function requiredBooks() {
+      return state.numPlayers === 4 ? { clean: 2, dirty: 2 } : { clean: 1, dirty: 1 };
+    }
+
+    function canGoOut(teamKey) {
+      const have = countBooks(teamKey);
+      const req = requiredBooks();
+      return have.clean >= req.clean && have.dirty >= req.dirty;
+    }
+
+    function checkFootPickup(player) {
+      if (!player.inFoot && player.hand.length === 0) {
+        player.inFoot = true;
+        player.hand = player.foot.splice(0);
+        playTone(660, 0.18, 'sine', 0.1);
+        showBanner(`${player.name} picked up their FOOT!`);
+      }
+    }
+
+    function humanDrawStock() {
+      if (state.roundOver || state.currentPlayer !== 0 || state.phase !== 'draw') return;
+      const p = state.players[0];
+      for (let i = 0; i < 2 && state.stock.length > 0; i++) {
+        p.hand.push(state.stock.pop());
+      }
+      state.phase = 'play';
+      playTone(520, 0.07);
+      saveGame();
+      render();
+    }
+
+    function humanTakeDiscard() {
+      if (state.roundOver || state.currentPlayer !== 0 || state.phase !== 'draw') return;
+      if (state.discard.length === 0) return;
+      const top = state.discard[state.discard.length - 1];
+      if (top.rank === '3' || isWild(top)) {
+        showBanner('Cannot pick up a 3 or Wild from Discard.');
+        return;
+      }
+      const p = state.players[0];
+      const naturals = p.hand.filter(c => c.rank === top.rank);
+      if (naturals.length < 2) {
+        showBanner(`Need 2 natural ${top.rank}s in hand to take the Discard Pile.`);
+        return;
+      }
+      const takeCount = Math.min(7, state.discard.length);
+      const taken = state.discard.splice(state.discard.length - takeCount, takeCount);
+      const topCard = taken.pop();
+      const matchIds = [naturals[0].id, naturals[1].id];
+      const usedNaturals = [];
+      p.hand = p.hand.filter(c => {
+        if (matchIds.includes(c.id)) { usedNaturals.push(c); return false; }
+        return true;
+      });
+      const newSet = [...usedNaturals, topCard];
+      p.hand.push(...taken);
+
+      if (state.teams.A.hasInitialMeld) {
+        addCardsToTeamMeld('A', top.rank, newSet);
+      } else {
+        stagedMelds.push({ rank: top.rank, cards: newSet });
+      }
+      state.phase = 'play';
+      playTone(580, 0.1);
+      saveGame();
+      render();
+    }
+
+    function addCardsToTeamMeld(teamKey, rank, cards) {
+      const team = state.teams[teamKey];
+      const beforeLen = team.melds[rank] ? team.melds[rank].length : 0;
+      if (!team.melds[rank]) team.melds[rank] = [];
+      team.melds[rank].push(...cards);
+      if (beforeLen < 7 && team.melds[rank].length >= 7) {
+        state.lastLockedKey = `${teamKey}_${rank}`;
+        const isClean = !team.melds[rank].some(isWild);
+        playTone(784, 0.22, 'sine', 0.12);
+        showBanner(`${teamKey === 'A' ? 'Your Team' : 'Opponents'} locked a ${isClean ? 'CLEAN (+500)' : 'DIRTY (+300)'} Book of ${rank}s!`);
+      }
+    }
+
+    function humanMeldSelected() {
+      if (state.roundOver || state.currentPlayer !== 0 || state.phase !== 'play') return;
+      const p = state.players[0];
+      const chosen = p.hand.filter(c => selectedIds.has(c.id));
+      if (chosen.length === 0) return;
+
+      if (chosen.some(c => c.rank === '3')) {
+        showBanner('3s cannot be melded — discard them!');
+        return;
+      }
+
+      const naturals = chosen.filter(c => !isWild(c));
+      const wilds = chosen.filter(isWild);
+      if (naturals.length === 0) {
+        showBanner('Every meld requires natural cards.');
+        return;
+      }
+
+      const rank = naturals[0].rank;
+      if (!naturals.every(c => c.rank === rank)) {
+        showBanner('Selected natural cards must share the same rank.');
+        return;
+      }
+
+      const team = state.teams.A;
+      const existing = team.melds[rank] || [];
+      const totalNat = existing.filter(c => !isWild(c)).length + naturals.length;
+      const totalWild = existing.filter(isWild).length + wilds.length;
+
+      if (totalNat <= totalWild) {
+        showBanner('Melds must always have more natural cards than wilds.');
+        return;
+      }
+
+      if (existing.length === 0 && chosen.length < 3) {
+        showBanner('A new meld requires at least 3 cards.');
+        return;
+      }
+
+      p.hand = p.hand.filter(c => !selectedIds.has(c.id));
+      selectedIds.clear();
+
+      if (team.hasInitialMeld) {
+        addCardsToTeamMeld('A', rank, chosen);
+        checkFootPickup(p);
+        if (p.inFoot && p.hand.length === 0) {
+          if (canGoOut('A')) {
+            endRound('A');
+            return;
+          }
+        }
+      } else {
+        stagedMelds.push({ rank, cards: chosen });
+      }
+
+      playTone(620, 0.08);
+      saveGame();
+      render();
+    }
+
+    function stagedPoints() {
+      return stagedMelds.reduce((sum, m) => sum + m.cards.reduce((s, c) => s + cardPoints(c), 0), 0);
+    }
+
+    function commitStagedMelds() {
+      const minPts = ROUND_MINIMUMS[state.round - 1];
+      if (stagedPoints() < minPts) {
+        showBanner(`Need at least ${minPts} points to lock your initial meld.`);
+        return;
+      }
+      state.teams.A.hasInitialMeld = true;
+      stagedMelds.forEach(m => addCardsToTeamMeld('A', m.rank, m.cards));
+      stagedMelds = [];
+      checkFootPickup(state.players[0]);
+      playTone(740, 0.16);
+      saveGame();
+      render();
+    }
+
+    function cancelStagedMelds() {
+      const p = state.players[0];
+      stagedMelds.forEach(m => p.hand.push(...m.cards));
+      stagedMelds = [];
+      saveGame();
+      render();
+    }
+
+    function humanDiscardSelected() {
+      if (state.roundOver || state.currentPlayer !== 0 || state.phase !== 'play') return;
+      if (stagedMelds.length > 0) {
+        showBanner('Lock or cancel your staged initial meld before discarding.');
+        return;
+      }
+      if (selectedIds.size !== 1) {
+        showBanner('Select exactly 1 card to discard.');
+        return;
+      }
+      const p = state.players[0];
+      const id = [...selectedIds][0];
+      const idx = p.hand.findIndex(c => c.id === id);
+      if (idx === -1) return;
+
+      if (p.inFoot && p.hand.length === 1) {
+        if (!canGoOut('A')) {
+          const req = requiredBooks();
+          showBanner(`Need ${req.clean} Clean & ${req.dirty} Dirty books to go out.`);
+          return;
+        }
+        if (state.numPlayers === 4) {
+          const ok = confirm('Ask your partner Frank: "May I go out?"\nClick OK if Frank approves.');
+          if (!ok) return;
+        }
+      }
+
+      const [card] = p.hand.splice(idx, 1);
+      state.discard.push(card);
+      selectedIds.clear();
+      playTone(340, 0.07);
+
+      if (p.inFoot && p.hand.length === 0) {
+        endRound('A');
+        return;
+      }
+      checkFootPickup(p);
+      nextTurn();
+    }
+
+    function nextTurn() {
+      if (state.stock.length === 0) {
+        endRound(null);
+        return;
+      }
+      state.currentPlayer = (state.currentPlayer + 1) % state.numPlayers;
+      state.phase = 'draw';
+      saveGame();
+      render();
+
+      if (!state.players[state.currentPlayer].isHuman && !state.roundOver) {
+        setTimeout(runAITurn, 650);
+      }
+    }
+
+    function runAITurn() {
+      if (state.roundOver) return;
+      const p = state.players[state.currentPlayer];
+      const team = state.teams[p.team];
+
+      for (let i = 0; i < 2 && state.stock.length > 0; i++) {
+        p.hand.push(state.stock.pop());
+      }
+
+      const byRank = {};
+      p.hand.forEach(c => {
+        if (c.rank !== '3' && !isWild(c)) {
+          if (!byRank[c.rank]) byRank[c.rank] = [];
+          byRank[c.rank].push(c);
+        }
+      });
+
+      if (!team.hasInitialMeld) {
+        const candidates = Object.entries(byRank).filter(([, arr]) => arr.length >= 3);
+        const totalPts = candidates.reduce((s, [, arr]) => s + arr.reduce((a, c) => a + cardPoints(c), 0), 0);
+        if (totalPts >= ROUND_MINIMUMS[state.round - 1]) {
+          team.hasInitialMeld = true;
+          candidates.forEach(([rank, arr]) => {
+            const ids = new Set(arr.map(c => c.id));
+            p.hand = p.hand.filter(c => !ids.has(c.id));
+            addCardsToTeamMeld(p.team, rank, arr);
+          });
+        }
+      } else {
+        Object.entries(byRank).forEach(([rank, arr]) => {
+          if (team.melds[rank] || arr.length >= 3) {
+            if (p.hand.length - arr.length >= 1 || (p.inFoot && canGoOut(p.team))) {
+              const ids = new Set(arr.map(c => c.id));
+              p.hand = p.hand.filter(c => !ids.has(c.id));
+              addCardsToTeamMeld(p.team, rank, arr);
+            }
+          }
+        });
+      }
+
+      checkFootPickup(p);
+
+      if (p.hand.length > 0) {
+        let discardIdx = p.hand.findIndex(c => c.rank === '3');
+        if (discardIdx === -1) {
+          discardIdx = p.hand.findIndex(c => !isWild(c));
+        }
+        if (discardIdx === -1) discardIdx = 0;
+        const [disc] = p.hand.splice(discardIdx, 1);
+        state.discard.push(disc);
+      }
+
+      if (p.inFoot && p.hand.length === 0 && canGoOut(p.team)) {
+        endRound(p.team);
+        return;
+      }
+      checkFootPickup(p);
+      nextTurn();
+    }
+
+    function endRound(goingOutTeam) {
+      state.roundOver = true;
+      const calcTeam = (teamKey) => {
+        const books = countBooks(teamKey);
+        const bookPts = books.clean * 500 + books.dirty * 300;
+        const goOutPts = goingOutTeam === teamKey ? 100 : 0;
+        let meldedPts = 0;
+        Object.values(state.teams[teamKey].melds).forEach(arr => {
+          arr.forEach(c => { meldedPts += cardPoints(c); });
+        });
+        let penaltyPts = 0;
+        state.players.filter(p => p.team === teamKey).forEach(p => {
+          [...p.hand, ...p.foot].forEach(c => {
+            const v = cardPoints(c);
+            penaltyPts += (v < 0 ? Math.abs(v) : v);
+          });
+        });
+        return { total: bookPts + goOutPts + meldedPts - penaltyPts, books, goOutPts, meldedPts, penaltyPts };
+      };
+
+      const resA = calcTeam('A');
+      const resB = calcTeam('B');
+      state.scores.A += resA.total;
+      state.scores.B += resB.total;
+      state.roundHistory.push({ round: state.round, A: resA.total, B: resB.total });
+      if (state.round >= 4) state.matchOver = true;
+
+      saveGame();
+      render();
+      openScoreModal(resA, resB);
+    }
+
+    function advanceRound() {
+      closeScoreModal();
+      if (state.round < 4) {
+        state.round++;
+        dealRound();
+      } else {
+        openSetupModal();
+      }
+    }
+
+    function toggleSortMode() {
+      sortMode = sortMode === 'rank' ? 'group' : 'rank';
+      document.getElementById('btnSort').textContent = sortMode === 'rank' ? 'Sort: Rank' : 'Sort: Group Melds';
+      render();
+    }
+
+    function clearSelection() {
+      selectedIds.clear();
+      render();
+    }
+
+    function getSortedHand(hand) {
+      const copy = [...hand];
+      const rankOrder = (r) => RANKS.indexOf(r);
+      if (sortMode === 'rank') {
+        return copy.sort((a, b) => rankOrder(a.rank) - rankOrder(b.rank));
+      }
+      const counts = {};
+      copy.forEach(c => { counts[c.rank] = (counts[c.rank] || 0) + 1; });
+      return copy.sort((a, b) => {
+        const aScore = isWild(a) ? 50 : (counts[a.rank] >= 3 ? 100 + counts[a.rank] : counts[a.rank]);
+        const bScore = isWild(b) ? 50 : (counts[b.rank] >= 3 ? 100 + counts[b.rank] : counts[b.rank]);
+        if (bScore !== aScore) return bScore - aScore;
+        return rankOrder(a.rank) - rankOrder(b.rank);
+      });
+    }
+
+    function createCardEl(card, clickable = false) {
+      const div = document.createElement('div');
+      const classes = ['card'];
+      if (isRed(card)) classes.push('red');
+      if (isWild(card)) classes.push('wild');
+      if (card.rank === '3' && isRed(card)) classes.push('penalty-red3');
+      if (selectedIds.has(card.id)) classes.push('selected');
+      div.className = classes.join(' ');
+
+      const label = card.rank === 'JOKER' ? 'JKR' : card.rank;
+      const pts = cardPoints(card);
+      div.innerHTML = `
+        <div class="card-corner"><span>${label}</span><span>${card.suit}</span></div>
+        <div class="card-center">${card.suit}</div>
+        <div class="card-pts">${pts > 0 ? '+' + pts : pts}</div>
+        <div class="card-corner bottom"><span>${label}</span><span>${card.suit}</span></div>
+      `;
+
+      if (clickable) {
+        div.onclick = () => {
+          if (selectedIds.has(card.id)) selectedIds.delete(card.id);
+          else selectedIds.add(card.id);
+          playTone(460, 0.04, 'sine', 0.05);
+          render();
+        };
+      }
+      return div;
+    }
+
+    function renderMelds(containerId, teamKey) {
+      const box = document.getElementById(containerId);
+      box.innerHTML = '';
+      const melds = state.teams[teamKey].melds;
+      const entries = Object.entries(melds);
+      if (entries.length === 0) {
+        box.innerHTML = '<span style="font-size:0.75rem; color:var(--text-muted);">No melds on table yet.</span>';
+        return;
+      }
+      entries.forEach(([rank, cards]) => {
+        const isBook = cards.length >= 7;
+        const hasWild = cards.some(isWild);
+        const pile = document.createElement('div');
+        pile.className = 'meld-pile' +
+          (isBook ? (hasWild ? ' book-dirty' : ' book-clean') : '') +
+          (state.lastLockedKey === `${teamKey}_${rank}` ? ' just-locked' : '');
+
+        const badge = isBook
+          ? (hasWild ? '<span class="badge-dirty">DIRTY +300</span>' : '<span class="badge-clean">CLEAN +500</span>')
+          : `<span style="color:var(--gold-bright);">${cards.length}/7</span>`;
+
+        pile.innerHTML = `
+          <div class="meld-top"><span>${rank}s</span>${badge}</div>
+          <div class="meld-sub">
+            <span>Naturals: ${cards.filter(c => !isWild(c)).length}</span>
+            <span>Wilds: ${cards.filter(isWild).length}</span>
+          </div>
+        `;
+        box.appendChild(pile);
+      });
+    }
+
+    function render() {
+      if (!state) return;
+      const minMeld = ROUND_MINIMUMS[state.round - 1];
+      document.getElementById('hudRound').textContent = `${state.round} / 4`;
+      document.getElementById('hudMinMeld').textContent = `${minMeld} pts`;
+      document.getElementById('hudScoreA').textContent = state.scores.A;
+      document.getElementById('hudScoreB').textContent = state.scores.B;
+      document.getElementById('stockCount').textContent = state.stock.length;
+      document.getElementById('discardCount').textContent = state.discard.length;
+
+      const seatsRow = document.getElementById('seatsRow');
+      seatsRow.innerHTML = '';
+      state.players.forEach((p, idx) => {
+        const div = document.createElement('div');
+        div.className = 'seat-card' + (idx === state.currentPlayer && !state.roundOver ? ' active-turn' : '');
+        div.innerHTML = `
+          <div class="avatar-ring">
+            <img src="${p.avatar}" alt="${p.name}" onerror="this.style.display='none'; this.parentElement.textContent='${p.initials}';" />
+          </div>
+          <div class="seat-info">
+            <div class="seat-name">
+              <span>${p.name}</span>
+              <span class="team-tag">Team ${p.team}</span>
+            </div>
+            <div class="seat-meta">
+              <span>${p.inFoot ? 'Foot' : 'Hand'}: <strong>${p.hand.length}</strong></span>
+              <span class="${p.inFoot ? 'foot-badge' : ''}">${p.inFoot ? 'IN FOOT' : `Foot: ${p.foot.length}`}</span>
+            </div>
+          </div>
+        `;
+        seatsRow.appendChild(div);
+      });
+
+      const discSlot = document.getElementById('discardTopSlot');
+      discSlot.innerHTML = '';
+      if (state.discard.length > 0) {
+        discSlot.appendChild(createCardEl(state.discard[state.discard.length - 1], false));
+      } else {
+        discSlot.innerHTML = '<div class="card-back" style="opacity:0.4;">EMPTY</div>';
+      }
+
+      const activeP = state.players[state.currentPlayer];
+      document.getElementById('turnStatus').textContent = state.roundOver
+        ? 'Round Complete — Check Scorecard.'
+        : (activeP.isHuman
+            ? (state.phase === 'draw' ? 'Your Turn — Draw 2 cards or take the Discard Pile.' : 'Your Turn — Meld sets or Discard 1 card.')
+            : `${activeP.name} is thinking...`);
+      document.getElementById('phasePill').textContent = state.roundOver ? 'ROUND OVER' : (state.phase === 'draw' ? 'DRAW PHASE' : 'PLAY PHASE');
+
+      const stPts = stagedPoints();
+      const teamA = state.teams.A;
+      const meter = document.getElementById('stagingMeter');
+      if (teamA.hasInitialMeld) {
+        meter.innerHTML = 'Initial Meld: <span class="ok">UNLOCKED ✓</span>';
+      } else {
+        meter.innerHTML = `Initial Meld Staging: <span class="${stPts >= minMeld ? 'ok' : 'need'}">${stPts} / ${minMeld} pts</span>`;
+      }
+
+      const booksA = countBooks('A');
+      const req = requiredBooks();
+      document.getElementById('bookProgress').innerHTML = `
+        <span class="badge-clean">Clean Books: ${booksA.clean} / ${req.clean}</span>
+        <span class="badge-dirty">Dirty Books: ${booksA.dirty} / ${req.dirty}</span>
+      `;
+
+      document.getElementById('teamAMeldStatus').textContent = teamA.hasInitialMeld ? 'Initial Meld Complete' : `Needs ${minMeld} pts`;
+      document.getElementById('teamBMeldStatus').textContent = state.teams.B.hasInitialMeld ? 'Initial Meld Complete' : `Needs ${minMeld} pts`;
+
+      renderMelds('meldsA', 'A');
+      renderMelds('meldsB', 'B');
+
+      document.getElementById('btnCommitStage').style.display = (!teamA.hasInitialMeld && stagedMelds.length > 0) ? 'inline-block' : 'none';
+      document.getElementById('btnCancelStage').style.display = (!teamA.hasInitialMeld && stagedMelds.length > 0) ? 'inline-block' : 'none';
+
+      const handBox = document.getElementById('humanHand');
+      handBox.innerHTML = '';
+      const sorted = getSortedHand(state.players[0].hand);
+      sorted.forEach(c => handBox.appendChild(createCardEl(c, true)));
+
+      const isMyPlay = !state.roundOver && state.currentPlayer === 0 && state.phase === 'play';
+      document.getElementById('btnMeld').disabled = !isMyPlay;
+      document.getElementById('btnDiscard').disabled = !isMyPlay;
+    }
+
+    function openRulesModal() { document.getElementById('rulesModal').classList.add('open'); }
+    function closeRulesModal() { document.getElementById('rulesModal').classList.remove('open'); }
+    function openSetupModal() { document.getElementById('setupModal').classList.add('open'); }
+    function closeSetupModal() { document.getElementById('setupModal').classList.remove('open'); }
+    function closeScoreModal() { document.getElementById('scoreModal').classList.remove('open'); }
+
+    function handleBackdropClose(e, id) {
+      if (e.target.id === id) {
+        document.getElementById(id).classList.remove('open');
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeRulesModal();
+        closeSetupModal();
+        closeScoreModal();
+      }
+    });
+
+    function openScoreModal(resA, resB) {
+      const tbody = document.getElementById('scoreTableBody');
+      tbody.innerHTML = '';
+      state.roundHistory.forEach(r => {
+        tbody.innerHTML += `<tr><td>Round ${r.round}</td><td>${r.A}</td><td>${r.B}</td></tr>`;
+      });
+      tbody.innerHTML += `<tr><th>Total</th><th>${state.scores.A}</th><th>${state.scores.B}</th></tr>`;
+
+      const br = document.getElementById('roundBreakdown');
+      if (resA && resB) {
+        br.innerHTML = `Team A: Books +${resA.books.clean*500 + resA.books.dirty*300}, Melds +${resA.meldedPts}, Go Out +${resA.goOutPts}, Leftover -${resA.penaltyPts}.`;
+      } else {
+        br.innerHTML = '';
+      }
+
+      const nextBtn = document.getElementById('btnNextRound');
+      nextBtn.style.display = state.roundOver ? 'inline-block' : 'none';
+      nextBtn.textContent = state.matchOver ? 'Start New Match' : `Deal Round ${state.round + 1}`;
+      document.getElementById('scoreModal').classList.add('open');
+    }
+
+    if (loadGame()) {
+      render();
+      if (!state.players[state.currentPlayer].isHuman && !state.roundOver) {
+        setTimeout(runAITurn, 700);
+      }
+    } else {
+      state = { numPlayers: 4, stackSize: 13, round: 1, scores: { A: 0, B: 0 }, roundHistory: [], roundOver: false, matchOver: false };
+      dealRound();
+    }
+  </script>
+</body>
+</html>
