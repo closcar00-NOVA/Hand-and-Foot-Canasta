@@ -220,11 +220,17 @@
     /* Main Table Layout */
     .table-wrap {
       max-width: 1380px;
+      width: 100%;
       margin: 0 auto;
       padding: 14px 16px 26px;
       display: grid;
       grid-template-rows: auto auto 1fr auto auto;
       gap: 14px;
+    }
+
+    /* Prevent any grid child from forcing horizontal viewport overflow */
+    .table-wrap > section {
+      min-width: 0;
     }
 
     /* Seats Row */
@@ -662,9 +668,9 @@
     }
 
     .card.selected {
-      transform: translateY(-14px) !important;
+      transform: translateY(-10px) !important;
       border: 2px solid var(--gold-bright);
-      box-shadow: 0 0 18px rgba(247, 223, 139, 0.75), 0 14px 20px rgba(0,0,0,0.55);
+      box-shadow: 0 0 18px rgba(247, 223, 139, 0.75), 0 10px 18px rgba(0,0,0,0.55);
       z-index: 15;
     }
 
@@ -709,8 +715,9 @@
       background: var(--panel);
       border: 1.5px solid var(--gold);
       border-radius: 16px;
-      padding: 14px 16px 16px;
+      padding: 14px 16px 14px;
       box-shadow: 0 -4px 28px rgba(0,0,0,0.45);
+      min-width: 0;
     }
 
     .hand-toolbar {
@@ -719,7 +726,7 @@
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .hand-controls {
@@ -736,16 +743,15 @@
       margin: 0 10px;
     }
 
-    /* Spaced cards — no overlap so hovering never blocks adjacent cards */
+    /* Compact 2-Row Wrap — full card size, zero overlap, always fits viewport */
     .hand-fan {
       display: flex;
+      flex-wrap: wrap;
       align-items: flex-end;
-      gap: 8px;
-      overflow-x: auto;
-      padding: 18px 8px 8px;
-      min-height: 138px;
-      scrollbar-width: thin;
-      scrollbar-color: var(--gold-dim) transparent;
+      justify-content: flex-start;
+      gap: 12px 6px;
+      padding: 12px 4px 6px;
+      min-height: 128px;
     }
 
     .hand-fan .card {
