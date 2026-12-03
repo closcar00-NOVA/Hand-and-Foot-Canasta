@@ -25,6 +25,7 @@
       --clean-badge: #2ecc71;
       --dirty-badge: #f39c12;
       --danger: #e74c3c;
+      --action-red: #ff3b3b;
 
       /* Distinct Team Colors */
       --team-a: #00e5ff;
@@ -221,7 +222,7 @@
       margin: 0 auto;
       padding: 14px 16px 26px;
       display: grid;
-      grid-template-rows: auto auto 1fr auto;
+      grid-template-rows: auto auto 1fr auto auto;
       gap: 14px;
     }
 
@@ -604,10 +605,10 @@
     }
 
     .card.selected {
-      transform: translateY(-16px) !important;
+      transform: translateY(-14px) !important;
       border: 2px solid var(--gold-bright);
       box-shadow: 0 0 18px rgba(247, 223, 139, 0.75), 0 14px 20px rgba(0,0,0,0.55);
-      z-index: 25 !important;
+      z-index: 15;
     }
 
     .card-corner {
@@ -659,7 +660,7 @@
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
 
     .hand-controls {
@@ -676,27 +677,51 @@
       margin: 0 10px;
     }
 
+    /* Spaced cards — no overlap so hovering never blocks adjacent cards */
     .hand-fan {
       display: flex;
       align-items: flex-end;
+      gap: 8px;
       overflow-x: auto;
-      padding: 20px 10px 8px;
-      min-height: 140px;
+      padding: 18px 8px 8px;
+      min-height: 138px;
       scrollbar-width: thin;
       scrollbar-color: var(--gold-dim) transparent;
     }
 
     .hand-fan .card {
-      margin-left: -26px;
-    }
-
-    .hand-fan .card:first-child {
       margin-left: 0;
     }
 
     .hand-fan .card:hover {
-      transform: translateY(-10px);
-      z-index: 20;
+      transform: translateY(-6px);
+      border-color: var(--gold-bright);
+    }
+
+    /* Mirrored Bottom Action Prompt */
+    .bottom-status-mirror {
+      text-align: center;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: rgba(6, 12, 9, 0.85);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      box-shadow: 0 0 22px rgba(212, 175, 55, 0.22);
+      font-size: 0.96rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--gold-bright);
+      text-shadow: 0 0 12px rgba(247, 223, 139, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .action-red {
+      color: var(--action-red);
+      text-shadow: 0 0 12px rgba(255, 59, 59, 0.75);
+      font-weight: 900;
     }
 
     /* Modals */
@@ -870,7 +895,7 @@
 
       <div class="status-panel">
         <div class="turn-banner">
-          <span id="turnStatus">Your Turn — Draw 2 cards or take the Discard Pile.</span>
+          <span id="turnStatus">Your Turn — Draw 2 cards or Pickup the Discard Pile.</span>
           <span id="phasePill" class="brand-pill">DRAW PHASE</span>
         </div>
 
@@ -921,6 +946,12 @@
         </div>
       </div>
       <div class="hand-fan" id="humanHand"></div>
+    </section>
+
+    <!-- Mirrored Bottom Status Prompt -->
+    <section class="bottom-status-mirror" id="bottomStatusMirror">
+      <span id="bottomTurnStatus">Your Turn — <span class="action-red">Draw 2</span> cards or <span class="action-red">Pickup</span> the Discard Pile.</span>
+      <span id="bottomPhasePill" class="brand-pill">DRAW PHASE</span>
     </section>
   </main>
 
@@ -1057,7 +1088,6 @@
     const SUITS = ['♠', '♥', '♦', '♣'];
     const RANKS = ['4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2', '3', 'JOKER'];
 
-    // Seats alternate teams: 0 (You, A), 1 (Alice, B), 2 (Helen - Partner, A), 3 (Frank, B)
     const AVATAR_CONFIG = [
       { name: 'You', file: 'user-avatar.png', initials: 'YO' },
       { name: 'Alice', file: 'alice-avatar.png', initials: 'AL' },
@@ -1687,12 +1717,26 @@
       }
 
       const activeP = state.players[state.currentPlayer];
-      document.getElementById('turnStatus').textContent = state.roundOver
+      const topText = state.roundOver
         ? 'Round Complete — Check Scorecard.'
         : (activeP.isHuman
             ? (state.phase === 'draw' ? 'Your Turn — Draw 2 cards or Pickup the Discard Pile.' : 'Your Turn — Meld sets or Discard 1 card.')
             : `${activeP.name} is thinking...`);
-      document.getElementById('phasePill').textContent = state.roundOver ? 'ROUND OVER' : (state.phase === 'draw' ? 'DRAW PHASE' : 'PLAY PHASE');
+
+      const bottomHtml = state.roundOver
+        ? 'Round Complete — Check <span class="action-red">Scorecard</span>.'
+        : (activeP.isHuman
+            ? (state.phase === 'draw'
+                ? 'Your Turn — <span class="action-red">Draw 2</span> cards or <span class="action-red">Pickup</span> the Discard Pile.'
+                : 'Your Turn — <span class="action-red">Meld</span> sets or <span class="action-red">Discard 1</span> card.')
+            : `${activeP.name} is thinking...`);
+
+      const phaseLabel = state.roundOver ? 'ROUND OVER' : (state.phase === 'draw' ? 'DRAW PHASE' : 'PLAY PHASE');
+
+      document.getElementById('turnStatus').textContent = topText;
+      document.getElementById('phasePill').textContent = phaseLabel;
+      document.getElementById('bottomTurnStatus').innerHTML = bottomHtml;
+      document.getElementById('bottomPhasePill').textContent = phaseLabel;
 
       const stPts = stagedPoints();
       const teamA = state.teams.A;
