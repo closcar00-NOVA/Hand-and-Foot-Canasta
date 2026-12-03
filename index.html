@@ -24,6 +24,7 @@
       --wild-glow: #00e5ff;
       --clean-badge: #2ecc71;
       --dirty-badge: #f39c12;
+      --purple-bonus: #d966ff;
       --danger: #e74c3c;
       --action-red: #ff3b3b;
 
@@ -183,6 +184,24 @@
       background: linear-gradient(180deg, rgba(0, 229, 255, 0.32), rgba(0, 140, 160, 0.28));
     }
 
+    button.go-out-btn {
+      border-color: rgba(217, 102, 255, 0.8);
+      color: var(--purple-bonus);
+      background: linear-gradient(180deg, rgba(217, 102, 255, 0.2), rgba(130, 40, 170, 0.2));
+    }
+
+    button.go-out-btn:hover:not(:disabled) {
+      box-shadow: 0 4px 14px rgba(217, 102, 255, 0.35);
+      background: linear-gradient(180deg, rgba(217, 102, 255, 0.32), rgba(130, 40, 170, 0.3));
+    }
+
+    button.go-out-btn.approved {
+      border-color: var(--clean-badge);
+      color: #8af7b7;
+      background: rgba(46, 204, 113, 0.2);
+      box-shadow: 0 0 12px rgba(46, 204, 113, 0.3);
+    }
+
     button.danger {
       border-color: rgba(231, 76, 60, 0.7);
       color: #ff9c91;
@@ -215,6 +234,90 @@
     .alert-banner.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
+    }
+
+    /* Large End-of-Round / Winner Overlay (Stays until clicked) */
+    .end-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 7, 5, 0.86);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 95;
+      padding: 20px;
+      cursor: pointer;
+    }
+
+    .end-overlay.open {
+      display: flex;
+    }
+
+    .end-overlay-card {
+      background: radial-gradient(circle at 50% 25%, #16281f, #070d0a 80%);
+      border: 2.5px solid var(--gold-bright);
+      border-radius: 20px;
+      padding: 36px 42px;
+      max-width: 720px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 0 0 40px rgba(212, 175, 55, 0.35);
+      animation: popIn 0.28s ease-out;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .end-overlay-card.winner-a {
+      border-color: var(--team-a);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 0 0 42px rgba(0, 229, 255, 0.35);
+    }
+
+    .end-overlay-card.winner-b {
+      border-color: var(--team-b);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 0 0 42px rgba(255, 107, 53, 0.35);
+    }
+
+    .end-overlay-card.zero-stock {
+      border-color: var(--danger);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 0 0 42px rgba(231, 76, 60, 0.35);
+    }
+
+    .end-overlay-title {
+      font-size: clamp(1.45rem, 3.2vw, 2.3rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      line-height: 1.25;
+      margin-bottom: 12px;
+    }
+
+    .end-overlay-card.winner-a .end-overlay-title { color: var(--team-a); text-shadow: 0 0 18px rgba(0, 229, 255, 0.45); }
+    .end-overlay-card.winner-b .end-overlay-title { color: var(--team-b); text-shadow: 0 0 18px rgba(255, 107, 53, 0.45); }
+    .end-overlay-card.zero-stock .end-overlay-title { color: #ff7b72; text-shadow: 0 0 18px rgba(231, 76, 60, 0.45); }
+
+    .end-overlay-sub {
+      font-size: 0.95rem;
+      color: #dce4df;
+      margin-bottom: 20px;
+      font-weight: 600;
+    }
+
+    .end-overlay-hint {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      border: 1px solid var(--gold-dim);
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(212, 175, 55, 0.12);
     }
 
     /* Main Table Layout */
@@ -740,7 +843,7 @@
       width: 1px;
       height: 22px;
       background: rgba(212, 175, 55, 0.35);
-      margin: 0 10px;
+      margin: 0 8px;
     }
 
     /* Compact 2-Row Wrap — full card size, zero overlap, always fits viewport */
@@ -808,7 +911,7 @@
       background: #0b120f;
       border: 1.5px solid var(--gold);
       border-radius: 16px;
-      max-width: 660px;
+      max-width: 720px;
       width: 100%;
       padding: 20px 22px;
       box-shadow: 0 20px 50px rgba(0,0,0,0.75);
@@ -845,17 +948,51 @@
     .modal table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       margin: 8px 0 12px;
     }
 
     .modal th, .modal td {
       border-bottom: 1px solid rgba(212, 175, 55, 0.2);
-      padding: 7px 6px;
+      padding: 8px 6px;
       text-align: left;
+      vertical-align: top;
     }
 
     .modal th { color: var(--gold-bright); }
+
+    /* Scorecard Breakdown Styling */
+    .score-round-row td {
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: none;
+    }
+
+    .score-detail-row td {
+      padding-top: 2px;
+      padding-bottom: 10px;
+      font-size: 0.72rem;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+    }
+
+    .breakdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .bd-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      max-width: 210px;
+    }
+
+    .bd-clean { color: #5ef29a; font-weight: 700; }
+    .bd-dirty { color: #ffb84d; font-weight: 700; }
+    .bd-meld { color: var(--gold-bright); font-weight: 600; }
+    .bd-purple { color: var(--purple-bonus); font-weight: 800; }
+    .bd-penalty { color: #ff5c5c; font-weight: 800; }
 
     .rules-grid {
       display: grid;
@@ -938,6 +1075,15 @@
 
   <div class="alert-banner" id="alertBanner"></div>
 
+  <!-- Large Click-to-Dismiss End-of-Round / Winner Overlay -->
+  <div class="end-overlay" id="endOverlay" onclick="dismissEndOverlay()">
+    <div class="end-overlay-card" id="endOverlayCard">
+      <div class="end-overlay-title" id="endOverlayTitle">ROUND ENDED</div>
+      <div class="end-overlay-sub" id="endOverlaySub"></div>
+      <div class="end-overlay-hint">Click anywhere to view Scorecard</div>
+    </div>
+  </div>
+
   <main class="table-wrap">
     <!-- Player Seats -->
     <section class="seats-row" id="seatsRow"></section>
@@ -1008,6 +1154,8 @@
           <span class="btn-pair-sep" aria-hidden="true"></span>
           <button class="qol-draw" id="btnDraw2" onclick="humanDrawStock()">Draw 2</button>
           <button class="qol-draw" id="btnPickup" onclick="humanTakeDiscard()">Pickup</button>
+          <span class="btn-pair-sep" id="goOutSep" aria-hidden="true"></span>
+          <button class="go-out-btn" id="btnGoOut" onclick="humanAskGoOut()" title="Ask Helen if you can go out this turn">GO OUT?</button>
           <button id="btnCommitStage" onclick="commitStagedMelds()" style="display:none; margin-left:8px;">Lock Initial Meld</button>
           <button class="danger" id="btnCancelStage" onclick="cancelStagedMelds()" style="display:none;">Cancel Staging</button>
         </div>
@@ -1074,6 +1222,7 @@
               <tr><td><span class="badge-clean">Clean Book</span> (7 naturals)</td><td class="pts-pos">+500</td></tr>
               <tr><td><span class="badge-dirty">Dirty Book</span> (7 w/ wilds)</td><td class="pts-pos">+300</td></tr>
               <tr><td><strong>Going Out First</strong></td><td class="pts-pos">+100</td></tr>
+              <tr><td><strong>Illegal Go-Out Penalty</strong></td><td class="pts-neg">-100</td></tr>
             </tbody>
           </table>
         </div>
@@ -1090,8 +1239,9 @@
       <h3>The Foot &amp; Going Out</h3>
       <ul class="rules-list">
         <li><strong>Picking Up the Foot:</strong> Once your Hand hits 0 cards (by melding or discarding), your Foot automatically loads into your hand.</li>
-        <li><strong>Going Out Requirements:</strong> To play or discard your final Foot card and end the round, your team needs at least <strong>2 Clean Books &amp; 2 Dirty Books</strong> in 4-Player mode (or <strong>1 Clean &amp; 1 Dirty</strong> in 2-Player mode). In 4-Player mode, you must confirm with your partner Helen before going out.</li>
-        <li><strong>Scoring:</strong> Add Books + Melded Cards + Going Out Bonus, then <strong>subtract</strong> all cards left in your team's Hands and Feet. Highest total after 4 rounds wins.</li>
+        <li><strong>Going Out Requirements:</strong> To play or discard your final Foot card and end the round, your team needs at least <strong>2 Clean Books &amp; 2 Dirty Books</strong> in 4-Player mode (or <strong>1 Clean &amp; 1 Dirty</strong> in 2-Player mode).</li>
+        <li><strong>Asking Partner (GO OUT?):</strong> In 4-Player mode, click <strong>GO OUT?</strong> to ask Helen for permission before playing or discarding your final Foot card. Trying to go out without the required books—or without Helen's approval—triggers a <strong>-100 point penalty</strong>.</li>
+        <li><strong>Scoring:</strong> Add Books + Melded Cards + Going Out Bonus, then <strong>subtract</strong> all cards left in your team's Hands/Feet plus any penalties. Highest total after 4 rounds wins.</li>
       </ul>
 
       <div style="margin-top:16px; display:flex; justify-content:flex-end;">
@@ -1138,15 +1288,14 @@
       <table>
         <thead>
           <tr>
-            <th>Round</th>
-            <th style="color:var(--team-a);">Team A</th>
-            <th style="color:var(--team-b);">Team B</th>
+            <th style="width:22%;">Round</th>
+            <th style="width:39%; color:var(--team-a);">Team A</th>
+            <th style="width:39%; color:var(--team-b);">Team B</th>
           </tr>
         </thead>
         <tbody id="scoreTableBody"></tbody>
       </table>
-      <div id="roundBreakdown" style="font-size:0.78rem; color:var(--text-muted); margin-bottom:14px;"></div>
-      <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
         <button onclick="closeScoreModal()">Close</button>
         <button class="primary" id="btnNextRound" onclick="advanceRound()" style="display:none;">Deal Next Round</button>
       </div>
@@ -1210,6 +1359,20 @@
       }
     }
 
+    function showEndOverlay(title, subtitle, styleClass) {
+      const overlay = document.getElementById('endOverlay');
+      const card = document.getElementById('endOverlayCard');
+      card.className = 'end-overlay-card' + (styleClass ? ' ' + styleClass : '');
+      document.getElementById('endOverlayTitle').textContent = title;
+      document.getElementById('endOverlaySub').textContent = subtitle;
+      overlay.classList.add('open');
+    }
+
+    function dismissEndOverlay() {
+      document.getElementById('endOverlay').classList.remove('open');
+      openScoreModal();
+    }
+
     function cardPoints(card) {
       if (card.rank === 'JOKER') return 50;
       if (card.rank === '2' || card.rank === 'A') return 20;
@@ -1263,6 +1426,9 @@
         const parsed = JSON.parse(raw);
         if (parsed && parsed.players && parsed.teams) {
           state = parsed;
+          if (state.teams.A.goOutPenalties === undefined) state.teams.A.goOutPenalties = 0;
+          if (state.teams.B.goOutPenalties === undefined) state.teams.B.goOutPenalties = 0;
+          if (state.partnerGoOutApproved === undefined) state.partnerGoOutApproved = false;
           return true;
         }
       } catch (e) {}
@@ -1312,12 +1478,13 @@
       state.stock = shoe;
       state.discard = discard;
       state.teams = {
-        A: { hasInitialMeld: false, melds: {} },
-        B: { hasInitialMeld: false, melds: {} }
+        A: { hasInitialMeld: false, melds: {}, goOutPenalties: 0 },
+        B: { hasInitialMeld: false, melds: {}, goOutPenalties: 0 }
       };
       state.currentPlayer = 0;
       state.phase = 'draw';
       state.roundOver = false;
+      state.partnerGoOutApproved = false;
       state.lastLockedKey = null;
       state.lastUpdate = `Round ${state.round} dealt — Minimum initial meld is ${ROUND_MINIMUMS[state.round - 1]} pts.`;
       selectedIds.clear();
@@ -1357,6 +1524,60 @@
         playTone(660, 0.18, 'sine', 0.1);
         showBanner(`${player.name} picked up their FOOT!`);
       }
+    }
+
+    function humanAskGoOut() {
+      if (state.roundOver || state.currentPlayer !== 0 || state.phase !== 'play' || state.numPlayers !== 4) return;
+      const me = state.players[0];
+      if (!me.inFoot) {
+        showBanner('You must be in your Foot before asking to go out.', false);
+        return;
+      }
+
+      const helen = state.players[2];
+      const allHelenCards = [...helen.hand, ...helen.foot];
+      const hasRed3 = allHelenCards.some(c => c.rank === '3' && isRed(c));
+      let helenPts = 0;
+      allHelenCards.forEach(c => {
+        const v = cardPoints(c);
+        helenPts += (v < 0 ? Math.abs(v) : v);
+      });
+
+      if (!helen.inFoot || hasRed3 || helenPts >= 100) {
+        state.partnerGoOutApproved = false;
+        playTone(260, 0.15, 'triangle', 0.1);
+        const reason = !helen.inFoot
+          ? "I'm still in my Hand!"
+          : (hasRed3 ? "I'm holding a Red 3!" : `I'm holding ${helenPts} points!`);
+        showBanner(`Helen: "Hold off — ${reason}"`);
+      } else {
+        state.partnerGoOutApproved = true;
+        playTone(740, 0.18, 'sine', 0.12);
+        showBanner('Helen: "Go for it! You\'re cleared to go out this turn!"');
+      }
+      saveGame();
+      render();
+    }
+
+    function validateGoOutOrPenalize() {
+      if (!canGoOut('A')) {
+        const req = requiredBooks();
+        state.teams.A.goOutPenalties = (state.teams.A.goOutPenalties || 0) + 100;
+        playTone(170, 0.28, 'sawtooth', 0.1);
+        showBanner(`PENALTY (-100 pts)! Need ${req.clean} Clean & ${req.dirty} Dirty books to go out.`);
+        saveGame();
+        render();
+        return false;
+      }
+      if (state.numPlayers === 4 && !state.partnerGoOutApproved) {
+        state.teams.A.goOutPenalties = (state.teams.A.goOutPenalties || 0) + 100;
+        playTone(170, 0.28, 'sawtooth', 0.1);
+        showBanner('PENALTY (-100 pts)! Click "GO OUT?" to get Helen\'s approval first.');
+        saveGame();
+        render();
+        return false;
+      }
+      return true;
     }
 
     function humanDrawStock() {
@@ -1461,6 +1682,11 @@
         return;
       }
 
+      // Check if melding these cards empties the player's Foot (going out by meld)
+      if (team.hasInitialMeld && p.inFoot && chosen.length === p.hand.length) {
+        if (!validateGoOutOrPenalize()) return;
+      }
+
       p.hand = p.hand.filter(c => !selectedIds.has(c.id));
       selectedIds.clear();
 
@@ -1468,10 +1694,8 @@
         addCardsToTeamMeld('A', rank, chosen);
         checkFootPickup(p);
         if (p.inFoot && p.hand.length === 0) {
-          if (canGoOut('A')) {
-            endRound('A');
-            return;
-          }
+          endRound('A');
+          return;
         }
       } else {
         stagedMelds.push({ rank, cards: chosen });
@@ -1525,16 +1749,9 @@
       const idx = p.hand.findIndex(c => c.id === id);
       if (idx === -1) return;
 
+      // Going out by discarding final Foot card
       if (p.inFoot && p.hand.length === 1) {
-        if (!canGoOut('A')) {
-          const req = requiredBooks();
-          showBanner(`Need ${req.clean} Clean & ${req.dirty} Dirty books to go out.`, false);
-          return;
-        }
-        if (state.numPlayers === 4) {
-          const ok = confirm('Ask your partner Helen: "May I go out?"\nClick OK if Helen approves.');
-          if (!ok) return;
-        }
+        if (!validateGoOutOrPenalize()) return;
       }
 
       const [card] = p.hand.splice(idx, 1);
@@ -1555,6 +1772,7 @@
         endRound(null);
         return;
       }
+      state.partnerGoOutApproved = false;
       state.currentPlayer = (state.currentPlayer + 1) % state.numPlayers;
       state.phase = 'draw';
       saveGame();
@@ -1630,36 +1848,87 @@
       state.roundOver = true;
       const calcTeam = (teamKey) => {
         const books = countBooks(teamKey);
-        const bookPts = books.clean * 500 + books.dirty * 300;
+        const cleanPts = books.clean * 500;
+        const dirtyPts = books.dirty * 300;
         const goOutPts = goingOutTeam === teamKey ? 100 : 0;
         let meldedPts = 0;
         Object.values(state.teams[teamKey].melds).forEach(arr => {
           arr.forEach(c => { meldedPts += cardPoints(c); });
         });
-        let penaltyPts = 0;
+        let penaltyPts = state.teams[teamKey].goOutPenalties || 0;
         state.players.filter(p => p.team === teamKey).forEach(p => {
           [...p.hand, ...p.foot].forEach(c => {
             const v = cardPoints(c);
             penaltyPts += (v < 0 ? Math.abs(v) : v);
           });
         });
-        return { total: bookPts + goOutPts + meldedPts - penaltyPts, books, goOutPts, meldedPts, penaltyPts };
+        return {
+          total: cleanPts + dirtyPts + goOutPts + meldedPts - penaltyPts,
+          cleanPts,
+          dirtyPts,
+          books,
+          goOutPts,
+          meldedPts,
+          penaltyPts
+        };
       };
 
       const resA = calcTeam('A');
       const resB = calcTeam('B');
       state.scores.A += resA.total;
       state.scores.B += resB.total;
-      state.roundHistory.push({ round: state.round, A: resA.total, B: resB.total });
+      state.roundHistory.push({
+        round: state.round,
+        A: resA.total,
+        B: resB.total,
+        detailA: resA,
+        detailB: resB
+      });
       if (state.round >= 4) state.matchOver = true;
 
       state.lastUpdate = goingOutTeam
         ? `Round ${state.round} ended — Team ${goingOutTeam} went out!`
-        : `Round ${state.round} ended — Stock depleted.`;
+        : `Round ${state.round} ended — Zero stockpile remaining.`;
 
       saveGame();
       render();
-      openScoreModal(resA, resB);
+
+      if (!goingOutTeam) {
+        if (state.matchOver) {
+          const matchWinner = state.scores.A > state.scores.B ? 'A' : (state.scores.B > state.scores.A ? 'B' : null);
+          const sub = matchWinner
+            ? `Match Complete — WINNER - TEAM ${matchWinner} (${state.scores.A} to ${state.scores.B})`
+            : `Match Complete — Tied at ${state.scores.A} points!`;
+          showEndOverlay('ROUND ENDED - ZERO STOCKPILE REMAINING', sub, 'zero-stock');
+        } else {
+          showEndOverlay(
+            'ROUND ENDED - ZERO STOCKPILE REMAINING',
+            `Round ${state.round} complete — Team A: ${resA.total} pts | Team B: ${resB.total} pts`,
+            'zero-stock'
+          );
+        }
+      } else if (state.matchOver) {
+        const matchWinner = state.scores.A > state.scores.B ? 'A' : (state.scores.B > state.scores.A ? 'B' : null);
+        if (matchWinner) {
+          showEndOverlay(
+            `WINNER - TEAM ${matchWinner}`,
+            `4-Round Match Complete! Final Score: Team A ${state.scores.A} — Team B ${state.scores.B}`,
+            matchWinner === 'A' ? 'winner-a' : 'winner-b'
+          );
+        } else {
+          showEndOverlay(
+            'MATCH TIED!',
+            `4-Round Match Complete! Both teams finished with ${state.scores.A} points.`,
+            ''
+          );
+        }
+      } else {
+        showEndOverlay(
+          `WINNER - TEAM ${goingOutTeam}`,
+          `Team ${goingOutTeam} went out first in Round ${state.round}! (Team A: ${resA.total} pts | Team B: ${resB.total} pts)`,
+          goingOutTeam === 'A' ? 'winner-a' : 'winner-b'
+        );
+      }
     }
 
     function advanceRound() {
@@ -1853,7 +2122,6 @@
 
       renderMelds('meldsA', 'A');
       renderMelds('meldsB', 'B');
-      // Clear one-time book lock animation key so subsequent actions don't replay it
       state.lastLockedKey = null;
 
       document.getElementById('btnCommitStage').style.display = (!teamA.hasInitialMeld && stagedMelds.length > 0) ? 'inline-block' : 'none';
@@ -1871,6 +2139,25 @@
       document.getElementById('btnDiscard').disabled = !isMyPlay;
       document.getElementById('btnDraw2').disabled = !isMyDraw;
       document.getElementById('btnPickup').disabled = !isMyDraw || state.discard.length === 0;
+
+      // GO OUT? button visibility & state (4-Player Partnerships)
+      const goOutBtn = document.getElementById('btnGoOut');
+      const goOutSep = document.getElementById('goOutSep');
+      if (state.numPlayers === 4) {
+        goOutBtn.style.display = 'inline-block';
+        goOutSep.style.display = 'inline-block';
+        goOutBtn.disabled = !isMyPlay || !state.players[0].inFoot;
+        if (state.partnerGoOutApproved) {
+          goOutBtn.textContent = 'GO OUT: OK ✓';
+          goOutBtn.classList.add('approved');
+        } else {
+          goOutBtn.textContent = 'GO OUT?';
+          goOutBtn.classList.remove('approved');
+        }
+      } else {
+        goOutBtn.style.display = 'none';
+        goOutSep.style.display = 'none';
+      }
     }
 
     function openRulesModal() { document.getElementById('rulesModal').classList.add('open'); }
@@ -1893,20 +2180,55 @@
       }
     });
 
-    function openScoreModal(resA, resB) {
+    function buildBreakdownHtml(d) {
+      if (!d) return '<span style="color:var(--text-muted);">—</span>';
+      const cleanVal = d.cleanPts !== undefined ? d.cleanPts : (d.books ? d.books.clean * 500 : 0);
+      const dirtyVal = d.dirtyPts !== undefined ? d.dirtyPts : (d.books ? d.books.dirty * 300 : 0);
+      const goOutVal = d.goOutPts || 0;
+      const meldVal = d.meldedPts || 0;
+      const penVal = d.penaltyPts || 0;
+
+      return `
+        <div class="breakdown-list">
+          <div class="bd-line"><span class="bd-clean">CLEAN BOOKS</span><span class="bd-clean">+${cleanVal}</span></div>
+          <div class="bd-line"><span class="bd-dirty">DIRTY BOOKS</span><span class="bd-dirty">+${dirtyVal}</span></div>
+          <div class="bd-line"><span class="bd-meld">MELDED CARDS</span><span class="bd-meld">+${meldVal}</span></div>
+          <div class="bd-line"><span class="bd-purple">GOING OUT FIRST</span><span class="bd-purple">${goOutVal > 0 ? '+' + goOutVal : '0'}</span></div>
+          <div class="bd-line"><span class="bd-penalty">PENALTIES</span><span class="bd-penalty">${penVal > 0 ? '-' + penVal : '0'}</span></div>
+        </div>
+      `;
+    }
+
+    function openScoreModal() {
       const tbody = document.getElementById('scoreTableBody');
       tbody.innerHTML = '';
-      state.roundHistory.forEach(r => {
-        tbody.innerHTML += `<tr><td>Round ${r.round}</td><td>${r.A}</td><td>${r.B}</td></tr>`;
-      });
-      tbody.innerHTML += `<tr><th>Total</th><th style="color:var(--team-a);">${state.scores.A}</th><th style="color:var(--team-b);">${state.scores.B}</th></tr>`;
 
-      const br = document.getElementById('roundBreakdown');
-      if (resA && resB) {
-        br.innerHTML = `Team A: Books +${resA.books.clean*500 + resA.books.dirty*300}, Melds +${resA.meldedPts}, Go Out +${resA.goOutPts}, Leftover -${resA.penaltyPts}.`;
+      if (state.roundHistory.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:var(--text-muted); padding:14px;">No completed rounds yet.</td></tr>';
       } else {
-        br.innerHTML = '';
+        state.roundHistory.forEach(r => {
+          tbody.innerHTML += `
+            <tr class="score-round-row">
+              <td>Round ${r.round}</td>
+              <td style="color:var(--team-a);">${r.A > 0 ? '+' + r.A : r.A} pts</td>
+              <td style="color:var(--team-b);">${r.B > 0 ? '+' + r.B : r.B} pts</td>
+            </tr>
+            <tr class="score-detail-row">
+              <td style="color:var(--text-muted); font-size:0.68rem;">Breakdown</td>
+              <td>${buildBreakdownHtml(r.detailA)}</td>
+              <td>${buildBreakdownHtml(r.detailB)}</td>
+            </tr>
+          `;
+        });
       }
+
+      tbody.innerHTML += `
+        <tr>
+          <th>TOTAL</th>
+          <th style="color:var(--team-a); font-size:0.95rem;">${state.scores.A} pts</th>
+          <th style="color:var(--team-b); font-size:0.95rem;">${state.scores.B} pts</th>
+        </tr>
+      `;
 
       const nextBtn = document.getElementById('btnNextRound');
       nextBtn.style.display = state.roundOver ? 'inline-block' : 'none';
