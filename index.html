@@ -541,7 +541,7 @@
       border: 1px solid rgba(255,255,255,0.12);
       border-radius: 10px;
       padding: 8px 10px;
-      min-width: 118px;
+      min-width: 124px;
       cursor: pointer;
       transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
@@ -575,9 +575,31 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.78rem;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .meld-rank-label {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 1.05rem;
       font-weight: 800;
-      margin-bottom: 4px;
+      color: #ffffff;
+      line-height: 1;
+    }
+
+    .meld-rank-suffix {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 1px;
+    }
+
+    .meld-count {
+      color: var(--gold-bright);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.09em;
     }
 
     .meld-sub {
@@ -1707,10 +1729,13 @@
 
         const badge = isBook
           ? (hasWild ? '<span class="badge-dirty">DIRTY +300</span>' : '<span class="badge-clean">CLEAN +500</span>')
-          : `<span style="color:var(--gold-bright);">${cards.length}/7</span>`;
+          : `<span class="meld-count">${cards.length}/7</span>`;
 
         pile.innerHTML = `
-          <div class="meld-top"><span>${rank}s</span>${badge}</div>
+          <div class="meld-top">
+            <span class="meld-rank-label">${rank}<span class="meld-rank-suffix">s</span></span>
+            ${badge}
+          </div>
           <div class="meld-sub">
             <span>Naturals: ${cards.filter(c => !isWild(c)).length}</span>
             <span>Wilds: ${cards.filter(isWild).length}</span>
@@ -1810,6 +1835,8 @@
 
       renderMelds('meldsA', 'A');
       renderMelds('meldsB', 'B');
+      // Clear one-time book lock animation key so subsequent actions don't replay it
+      state.lastLockedKey = null;
 
       document.getElementById('btnCommitStage').style.display = (!teamA.hasInitialMeld && stagedMelds.length > 0) ? 'inline-block' : 'none';
       document.getElementById('btnCancelStage').style.display = (!teamA.hasInitialMeld && stagedMelds.length > 0) ? 'inline-block' : 'none';
