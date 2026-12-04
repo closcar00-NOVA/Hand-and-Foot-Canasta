@@ -2377,7 +2377,10 @@
       const box = document.getElementById(containerId);
       box.innerHTML = '';
       const melds = state.teams[teamKey].melds;
-      const entries = Object.entries(melds);
+      const entries = Object.entries(melds).sort(([a], [b]) => {
+        const order = (r) => (r === 'WILD' ? 99 : RANKS.indexOf(r));
+        return order(a) - order(b);
+      });
       if (entries.length === 0) {
         box.innerHTML = '<span style="font-size:0.75rem; color:var(--text-muted);">No melds on table yet.</span>';
         return;
