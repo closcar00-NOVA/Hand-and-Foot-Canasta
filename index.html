@@ -172,6 +172,33 @@
       background: linear-gradient(180deg, rgba(0, 229, 255, 0.32), rgba(0, 140, 160, 0.28));
     }
 
+    /* Pickup Ready Pulse on Discard Pile & Pickup Button */
+    button.qol-draw.pickup-ready {
+      border-color: #8ceeff;
+      color: #ffffff;
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.42), rgba(0, 150, 180, 0.36));
+      animation: pickupPulse 1.3s ease-in-out infinite;
+    }
+
+    #discardTopSlot.pickup-ready {
+      border-radius: 12px;
+      animation: pickupCardPulse 1.3s ease-in-out infinite;
+    }
+
+    #discardTopSlot.pickup-ready .card {
+      border: 2.5px solid #00e5ff;
+    }
+
+    @keyframes pickupPulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(0, 229, 255, 0.45); }
+      50% { box-shadow: 0 0 22px rgba(0, 229, 255, 0.95), 0 0 8px rgba(255, 255, 255, 0.5); }
+    }
+
+    @keyframes pickupCardPulse {
+      0%, 100% { box-shadow: 0 0 12px rgba(0, 229, 255, 0.45); }
+      50% { box-shadow: 0 0 26px rgba(0, 229, 255, 0.95), 0 0 12px rgba(255, 255, 255, 0.45); }
+    }
+
     button.go-out-btn {
       border-color: rgba(217, 102, 255, 0.8);
       color: var(--purple-bonus);
@@ -860,7 +887,6 @@
       border-radius: 10px;
       padding: 8px 10px;
       min-width: 118px;
-      cursor: pointer;
       transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
@@ -996,6 +1022,20 @@
       z-index: 15;
     }
 
+    /* Playable-Card Indicator Dot (Matches an existing Team A meld) */
+    .meld-match-dot {
+      position: absolute;
+      top: 6px;
+      right: 7px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #2ecc71;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 0 7px rgba(46, 204, 113, 0.95);
+      pointer-events: none;
+    }
+
     .card-corner {
       display: flex;
       flex-direction: column;
@@ -1056,6 +1096,27 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+    }
+
+    .hand-risk-chip {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 6px 10px;
+      white-space: nowrap;
+    }
+
+    .hand-risk-chip strong {
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    .hand-risk-chip .risk-pts {
+      color: #ff8a80;
+      font-weight: 800;
     }
 
     .btn-pair-sep {
@@ -1424,6 +1485,7 @@
           <button class="danger" id="btnCancelStage" onclick="cancelStagedMelds()" style="display:none;">Cancel Staging</button>
         </div>
         <div class="hand-controls">
+          <span class="hand-risk-chip" id="handRiskChip" title="Total penalty points currently in your hand">Hand: <strong>0 cards</strong> &bull; <span class="risk-pts">-0 pts</span></span>
           <button id="btnSort" onclick="toggleSortMode()">Sort: Rank</button>
           <button onclick="clearSelection()">Clear Selection</button>
         </div>
@@ -1496,7 +1558,7 @@
       <h3>Turn Flow</h3>
       <ul class="rules-list">
         <li><strong>Draw:</strong> Click <strong>Draw</strong> (or the Stock) to draw your match's configured card count, OR click <strong>Pickup</strong> (or the Discard Pile) to take the top card plus the <strong>6 cards beneath it</strong> (requires 2 natural matching cards in hand to immediately meld it).</li>
-        <li><strong>Meld:</strong> Start a new meld with at least <strong>3 cards</strong> of the same rank (suits don't matter, no runs). Standard melds must always contain <strong>more natural cards than wilds</strong>. If <strong>Wild Card Books</strong> are enabled, you may also meld pure 2s and Jokers (3+ to start, 7 for +1,500).</li>
+        <li><strong>Meld:</strong> Start a new meld with at least <strong>3 cards</strong> of the same rank (suits don't matter, no runs). Double-click any card to select all cards of that rank at once. Standard melds must always contain <strong>more natural cards than wilds</strong>. If <strong>Wild Card Books</strong> are enabled, you may also meld pure 2s and Jokers (3+ to start, 7 for +1,500).</li>
         <li><strong>Initial Meld Staging:</strong> Before your team's first meld in a round, select sets and click <strong>Meld Selected</strong> to stage them until you meet the round minimum, then click <strong>Lock Initial Meld</strong>.</li>
         <li><strong>Discard:</strong> Select 1 card and click <strong>Discard 1</strong> to end your turn. Always discard <strong>3s</strong> early—they cannot be melded and penalize you if caught in hand.</li>
       </ul>
@@ -1663,6 +1725,7 @@
 
   <script>
     const SAVE_KEY = 'hand_foot_canasta_vip_v3';
+    const AUDIO_KEY = 'hand_foot_canasta_sfx_v1';
     const AI_TURN_DELAY_MS = 1800; // Natural table pace for AI players
     const DRAW_HIGHLIGHT_MS = 7000; // 7-second glow for newly drawn cards
     const ROUND_MINIMUMS = [50, 90, 120, 150];
@@ -1677,15 +1740,27 @@
     ];
 
     let audioEnabled = true;
+    try {
+      const savedSfx = localStorage.getItem(AUDIO_KEY);
+      if (savedSfx !== null) audioEnabled = savedSfx === 'true';
+    } catch (e) {}
+
     let audioCtx = null;
     let state = null;
     let selectedIds = new Set();
     let newlyDrawnIds = new Set();
     let newlyDrawnTimer = null;
     let footAlertTimer = null;
+    let lastClickedCardId = null;
+    let lastClickTime = 0;
     let stagedMelds = [];
     let sortMode = 'rank';
     let setupGoalPoints = 10000;
+
+    function syncAudioButton() {
+      const btn = document.getElementById('btnAudio');
+      if (btn) btn.textContent = audioEnabled ? 'SFX: ON' : 'SFX: OFF';
+    }
 
     function getMinMeld(round) {
       return ROUND_MINIMUMS[Math.min(Math.max(round - 1, 0), 3)];
@@ -1799,7 +1874,10 @@
 
     function toggleAudio() {
       audioEnabled = !audioEnabled;
-      document.getElementById('btnAudio').textContent = audioEnabled ? 'SFX: ON' : 'SFX: OFF';
+      try {
+        localStorage.setItem(AUDIO_KEY, String(audioEnabled));
+      } catch (e) {}
+      syncAudioButton();
     }
 
     // Updates the LAST UPDATE row directly without blocking the top of the table
@@ -2599,20 +2677,40 @@
       if (selectedIds.has(card.id)) classes.push('selected');
       div.className = classes.join(' ');
 
+      const meldsA = state && state.teams && state.teams.A ? state.teams.A.melds : {};
+      const isPlayableMatch = clickable && state && state.teams && state.teams.A && state.teams.A.hasInitialMeld && (
+        (!isWild(card) && card.rank !== '3' && Boolean(meldsA[card.rank])) ||
+        (isWild(card) && state.wildBooksEnabled && Boolean(meldsA['WILD']))
+      );
+
       const label = card.rank === 'JOKER' ? 'JKR' : card.rank;
       const pts = cardPoints(card);
       div.innerHTML = `
         <div class="card-corner"><span>${label}</span><span>${card.suit}</span></div>
+        ${isPlayableMatch ? '<span class="meld-match-dot" title="Matches your team\'s meld on the table"></span>' : ''}
         <div class="card-center">${card.suit}</div>
         <div class="card-pts">${pts > 0 ? '+' + pts : pts}</div>
         <div class="card-corner bottom"><span>${label}</span><span>${card.suit}</span></div>
       `;
 
       if (clickable) {
+        div.title = 'Click to select • Double-click to select all of this rank';
         div.onclick = () => {
-          if (selectedIds.has(card.id)) selectedIds.delete(card.id);
-          else selectedIds.add(card.id);
-          playTone(460, 0.04, 'sine', 0.05);
+          const now = Date.now();
+          if (lastClickedCardId === card.id && (now - lastClickTime) < 360) {
+            // Double-click: auto-select all cards of this rank in hand
+            const matches = state.players[0].hand.filter(c => c.rank === card.rank);
+            matches.forEach(c => selectedIds.add(c.id));
+            lastClickedCardId = null;
+            lastClickTime = 0;
+            playTone(640, 0.06, 'sine', 0.07);
+          } else {
+            if (selectedIds.has(card.id)) selectedIds.delete(card.id);
+            else selectedIds.add(card.id);
+            lastClickedCardId = card.id;
+            lastClickTime = now;
+            playTone(460, 0.04, 'sine', 0.05);
+          }
           render();
         };
       }
@@ -2744,8 +2842,22 @@
       seatsRow.appendChild(buildTeamColumn('A', teamAPlayers));
       seatsRow.appendChild(buildTeamColumn('B', teamBPlayers));
 
+      const isMyDraw = !state.roundOver && state.currentPlayer === 0 && state.phase === 'draw';
+      const isMyPlay = !state.roundOver && state.currentPlayer === 0 && state.phase === 'play';
+
+      // Check if human player can pick up the Discard Pile right now
+      let canPickupDiscard = false;
+      if (isMyDraw && state.discard.length > 0) {
+        const topDisc = state.discard[state.discard.length - 1];
+        if (topDisc.rank !== '3' && !isWild(topDisc)) {
+          const natMatches = state.players[0].hand.filter(c => c.rank === topDisc.rank).length;
+          canPickupDiscard = natMatches >= 2;
+        }
+      }
+
       const discSlot = document.getElementById('discardTopSlot');
       discSlot.innerHTML = '';
+      discSlot.classList.toggle('pickup-ready', canPickupDiscard);
       if (state.discard.length > 0) {
         discSlot.appendChild(createCardEl(state.discard[state.discard.length - 1], false));
       } else {
@@ -2804,25 +2916,49 @@
       document.getElementById('btnCommitStage').style.display = (!teamA.hasInitialMeld && stagedMelds.length > 0) ? 'inline-block' : 'none';
       document.getElementById('btnCancelStage').style.display = (!teamA.hasInitialMeld && stagedMelds.length > 0) ? 'inline-block' : 'none';
 
+      const p0 = state.players[0];
       const handBox = document.getElementById('humanHand');
       handBox.innerHTML = '';
-      const sorted = getSortedHand(state.players[0].hand);
+      const sorted = getSortedHand(p0.hand);
       sorted.forEach(c => handBox.appendChild(createCardEl(c, true)));
 
-      const isMyDraw = !state.roundOver && state.currentPlayer === 0 && state.phase === 'draw';
-      const isMyPlay = !state.roundOver && state.currentPlayer === 0 && state.phase === 'play';
+      // Live Hand Penalty Risk Counter
+      let handPenPts = 0;
+      p0.hand.forEach(c => {
+        const v = cardPoints(c);
+        handPenPts += (v < 0 ? Math.abs(v) : v);
+      });
+      const zoneName = p0.inFoot ? 'Foot' : 'Hand';
+      const cardWord = p0.hand.length === 1 ? 'card' : 'cards';
+      document.getElementById('handRiskChip').innerHTML =
+        `${zoneName}: <strong>${p0.hand.length} ${cardWord}</strong> &bull; <span class="risk-pts">-${handPenPts} pts</span>`;
 
-      document.getElementById('btnMeld').disabled = !isMyPlay;
+      // Live Selected Points Counter on Meld Selected button
+      const btnMeld = document.getElementById('btnMeld');
+      const selCards = p0.hand.filter(c => selectedIds.has(c.id));
+      if (selCards.length > 0) {
+        const selPts = selCards.reduce((sum, c) => sum + cardPoints(c), 0);
+        const sign = selPts > 0 ? '+' : '';
+        btnMeld.textContent = `Meld Selected (${sign}${selPts} pts)`;
+      } else {
+        btnMeld.textContent = 'Meld Selected';
+      }
+
+      btnMeld.disabled = !isMyPlay;
       document.getElementById('btnDiscard').disabled = !isMyPlay;
       document.getElementById('btnDraw2').disabled = !isMyDraw;
-      document.getElementById('btnPickup').disabled = !isMyDraw || state.discard.length === 0;
+
+      const btnPickup = document.getElementById('btnPickup');
+      btnPickup.disabled = !isMyDraw || state.discard.length === 0;
+      btnPickup.classList.toggle('pickup-ready', canPickupDiscard);
+      btnPickup.textContent = canPickupDiscard ? 'Pickup ★' : 'Pickup';
 
       const goOutBtn = document.getElementById('btnGoOut');
       const goOutSep = document.getElementById('goOutSep');
       if (state.numPlayers === 4) {
         goOutBtn.style.display = 'inline-block';
         goOutSep.style.display = 'inline-block';
-        goOutBtn.disabled = !isMyPlay || !state.players[0].inFoot;
+        goOutBtn.disabled = !isMyPlay || !p0.inFoot;
         if (state.partnerGoOutApproved) {
           goOutBtn.textContent = 'GO OUT: OK ✓';
           goOutBtn.classList.add('approved');
@@ -2933,6 +3069,8 @@
       nextBtn.textContent = state.matchOver ? 'Start New Match' : `Deal Round ${state.round + 1}`;
       document.getElementById('scoreModal').classList.add('open');
     }
+
+    syncAudioButton();
 
     if (loadGame()) {
       render();
