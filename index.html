@@ -527,8 +527,30 @@
       gap: 10px;
     }
 
+    /* 1v1 Mode: Compact, centered player card with single-line name + Hand/Foot stats */
     .team-players-grid.single-player {
-      grid-template-columns: 1fr;
+      display: flex;
+      justify-content: center;
+    }
+
+    .team-players-grid.single-player .seat-card {
+      width: auto;
+      min-width: 350px;
+      max-width: 100%;
+      padding: 10px 22px 10px 14px;
+    }
+
+    .team-players-grid.single-player .seat-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 36px;
+    }
+
+    .team-players-grid.single-player .seat-meta {
+      margin-top: 0;
+      flex-wrap: nowrap;
+      gap: 16px;
     }
 
     /* Player Cards — White Neon Default, Neon Green Active Turn */
