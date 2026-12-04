@@ -6,7 +6,7 @@
   <title>Hand & Foot Canasta — VIP Edition</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-dark: #060908;
@@ -744,7 +744,7 @@
       justify-content: space-between;
       padding: 6px 7px;
       cursor: pointer;
-      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      transition: transform 0.16s ease, box-shadow 0.25s ease, border-color 0.25s ease;
       flex-shrink: 0;
     }
 
@@ -768,6 +768,12 @@
     .card.penalty-red3 {
       border-color: var(--danger);
       background: linear-gradient(180deg, #fff5f5, #ffe0e0);
+    }
+
+    /* Light-blue / white highlight glow for newly drawn cards from DRAW 2 */
+    .card.newly-drawn {
+      border: 2.5px solid #8ceeff;
+      box-shadow: 0 0 16px rgba(140, 238, 255, 0.95), 0 0 28px rgba(255, 255, 255, 0.65), 0 6px 14px rgba(0, 0, 0, 0.45);
     }
 
     .card.selected {
@@ -961,7 +967,7 @@
 
     .modal th { color: var(--gold-bright); }
 
-    /* Scorecard Breakdown Styling */
+    /* Scorecard Breakdown Styling — Montserrat, unbolded titles, bold values */
     .score-round-row td {
       font-weight: 800;
       background: rgba(255, 255, 255, 0.03);
@@ -971,7 +977,7 @@
     .score-detail-row td {
       padding-top: 2px;
       padding-bottom: 10px;
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       border-bottom: 1px solid rgba(212, 175, 55, 0.25);
     }
 
@@ -979,20 +985,32 @@
       display: flex;
       flex-direction: column;
       gap: 3px;
+      font-family: 'Montserrat', sans-serif;
     }
 
     .bd-line {
       display: flex;
       justify-content: space-between;
       gap: 8px;
-      max-width: 210px;
+      max-width: 215px;
+      font-family: 'Montserrat', sans-serif;
     }
 
-    .bd-clean { color: #5ef29a; font-weight: 700; }
-    .bd-dirty { color: #ffb84d; font-weight: 700; }
-    .bd-meld { color: var(--gold-bright); font-weight: 600; }
-    .bd-purple { color: var(--purple-bonus); font-weight: 800; }
-    .bd-penalty { color: #ff5c5c; font-weight: 800; }
+    .bd-label {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 400;
+    }
+
+    .bd-val {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+    }
+
+    .bd-clean { color: #5ef29a; }
+    .bd-dirty { color: #ffb84d; }
+    .bd-meld { color: var(--gold-bright); }
+    .bd-purple { color: var(--purple-bonus); }
+    .bd-penalty { color: #ff5c5c; }
 
     .rules-grid {
       display: grid;
@@ -1305,6 +1323,7 @@
   <script>
     const SAVE_KEY = 'hand_foot_canasta_vip_v2';
     const AI_TURN_DELAY_MS = 1800; // Natural table pace for AI players
+    const DRAW_HIGHLIGHT_MS = 7000; // 7-second glow for newly drawn cards
     const ROUND_MINIMUMS = [50, 90, 120, 150];
     const SUITS = ['♠', '♥', '♦', '♣'];
     const RANKS = ['4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2', '3', 'JOKER'];
@@ -1320,8 +1339,16 @@
     let audioCtx = null;
     let state = null;
     let selectedIds = new Set();
+    let newlyDrawnIds = new Set();
+    let newlyDrawnTimer = null;
     let stagedMelds = [];
     let sortMode = 'rank';
+
+    function clearNewlyDrawnGlow() {
+      newlyDrawnIds.clear();
+      clearTimeout(newlyDrawnTimer);
+      document.querySelectorAll('.card.newly-drawn').forEach(el => el.classList.remove('newly-drawn'));
+    }
 
     function playTone(freq, dur = 0.08, type = 'triangle', vol = 0.08) {
       if (!audioEnabled) return;
@@ -1488,6 +1515,7 @@
       state.lastLockedKey = null;
       state.lastUpdate = `Round ${state.round} dealt — Minimum initial meld is ${ROUND_MINIMUMS[state.round - 1]} pts.`;
       selectedIds.clear();
+      clearNewlyDrawnGlow();
       stagedMelds = [];
 
       playTone(440, 0.1);
@@ -1583,9 +1611,13 @@
     function humanDrawStock() {
       if (state.roundOver || state.currentPlayer !== 0 || state.phase !== 'draw') return;
       const p = state.players[0];
+      clearNewlyDrawnGlow();
       for (let i = 0; i < 2 && state.stock.length > 0; i++) {
-        p.hand.push(state.stock.pop());
+        const drawn = state.stock.pop();
+        p.hand.push(drawn);
+        newlyDrawnIds.add(drawn.id);
       }
+      newlyDrawnTimer = setTimeout(clearNewlyDrawnGlow, DRAW_HIGHLIGHT_MS);
       state.phase = 'play';
       playTone(520, 0.07);
       saveGame();
@@ -1606,6 +1638,7 @@
         showBanner(`Need 2 natural ${top.rank}s in hand to take the Discard Pile.`, false);
         return;
       }
+      clearNewlyDrawnGlow();
       const takeCount = Math.min(7, state.discard.length);
       const taken = state.discard.splice(state.discard.length - takeCount, takeCount);
       const topCard = taken.pop();
@@ -1682,7 +1715,6 @@
         return;
       }
 
-      // Check if melding these cards empties the player's Foot (going out by meld)
       if (team.hasInitialMeld && p.inFoot && chosen.length === p.hand.length) {
         if (!validateGoOutOrPenalize()) return;
       }
@@ -1749,7 +1781,6 @@
       const idx = p.hand.findIndex(c => c.id === id);
       if (idx === -1) return;
 
-      // Going out by discarding final Foot card
       if (p.inFoot && p.hand.length === 1) {
         if (!validateGoOutOrPenalize()) return;
       }
@@ -1772,6 +1803,7 @@
         endRound(null);
         return;
       }
+      clearNewlyDrawnGlow();
       state.partnerGoOutApproved = false;
       state.currentPlayer = (state.currentPlayer + 1) % state.numPlayers;
       state.phase = 'draw';
@@ -1846,6 +1878,7 @@
 
     function endRound(goingOutTeam) {
       state.roundOver = true;
+      clearNewlyDrawnGlow();
       const calcTeam = (teamKey) => {
         const books = countBooks(teamKey);
         const cleanPts = books.clean * 500;
@@ -1974,6 +2007,7 @@
       if (isRed(card)) classes.push('red');
       if (isWild(card)) classes.push('wild');
       if (card.rank === '3' && isRed(card)) classes.push('penalty-red3');
+      if (clickable && newlyDrawnIds.has(card.id)) classes.push('newly-drawn');
       if (selectedIds.has(card.id)) classes.push('selected');
       div.className = classes.join(' ');
 
@@ -2190,11 +2224,11 @@
 
       return `
         <div class="breakdown-list">
-          <div class="bd-line"><span class="bd-clean">CLEAN BOOKS</span><span class="bd-clean">+${cleanVal}</span></div>
-          <div class="bd-line"><span class="bd-dirty">DIRTY BOOKS</span><span class="bd-dirty">+${dirtyVal}</span></div>
-          <div class="bd-line"><span class="bd-meld">MELDED CARDS</span><span class="bd-meld">+${meldVal}</span></div>
-          <div class="bd-line"><span class="bd-purple">GOING OUT FIRST</span><span class="bd-purple">${goOutVal > 0 ? '+' + goOutVal : '0'}</span></div>
-          <div class="bd-line"><span class="bd-penalty">PENALTIES</span><span class="bd-penalty">${penVal > 0 ? '-' + penVal : '0'}</span></div>
+          <div class="bd-line bd-clean"><span class="bd-label">CLEAN BOOKS</span><span class="bd-val">+${cleanVal}</span></div>
+          <div class="bd-line bd-dirty"><span class="bd-label">DIRTY BOOKS</span><span class="bd-val">+${dirtyVal}</span></div>
+          <div class="bd-line bd-meld"><span class="bd-label">MELDED CARDS</span><span class="bd-val">+${meldVal}</span></div>
+          <div class="bd-line bd-purple"><span class="bd-label">GOING OUT FIRST</span><span class="bd-val">${goOutVal > 0 ? '+' + goOutVal : '0'}</span></div>
+          <div class="bd-line bd-penalty"><span class="bd-label">PENALTIES</span><span class="bd-val">${penVal > 0 ? '-' + penVal : '0'}</span></div>
         </div>
       `;
     }
