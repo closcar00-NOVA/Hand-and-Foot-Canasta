@@ -2052,6 +2052,9 @@
       let tookDiscard = false;
       let finalMoveDesc = '';
 
+      // Helper: how many cards must remain after a meld so AI never empties Foot illegally
+      const minReserveAfterMeld = () => (p.inFoot && !canGoOut(p.team)) ? 2 : 1;
+
       // Sharp AI: Try to pick up the Discard Pile if holding 2 matching naturals
       if (isSharp && state.discard.length > 0) {
         const top = state.discard[state.discard.length - 1];
@@ -2136,7 +2139,8 @@
         // Play natural melds & additions
         Object.entries(byRank).forEach(([rank, arr]) => {
           if (team.melds[rank] || arr.length >= 3) {
-            if (p.hand.length - arr.length >= 1 || (p.inFoot && canGoOut(p.team))) {
+            const canFinish = p.inFoot && canGoOut(p.team);
+            if (p.hand.length - arr.length >= minReserveAfterMeld() || canFinish) {
               const ids = new Set(arr.map(c => c.id));
               p.hand = p.hand.filter(c => !ids.has(c.id));
               addCardsToTeamMeld(p.team, rank, arr);
@@ -2148,8 +2152,9 @@
         // Sharp AI: Build Wild Card Books or add wilds to push Dirty Books
         if (isSharp) {
           const curWilds = p.hand.filter(isWild);
+          const canFinish = p.inFoot && canGoOut(p.team);
           if (state.wildBooksEnabled && (team.melds['WILD'] || curWilds.length >= 3)) {
-            if (curWilds.length > 0 && (p.hand.length - curWilds.length >= 1 || (p.inFoot && canGoOut(p.team)))) {
+            if (curWilds.length > 0 && (p.hand.length - curWilds.length >= minReserveAfterMeld() || canFinish)) {
               const ids = new Set(curWilds.map(c => c.id));
               p.hand = p.hand.filter(c => !ids.has(c.id));
               addCardsToTeamMeld(p.team, 'WILD', curWilds);
@@ -2162,7 +2167,7 @@
               const wlds = cards.filter(isWild).length;
               return nats > wlds + 1;
             });
-            if (targetEntry && p.hand.length > 1) {
+            if (targetEntry && p.hand.length - 1 >= minReserveAfterMeld()) {
               const w = curWilds[0];
               p.hand = p.hand.filter(c => c.id !== w.id);
               addCardsToTeamMeld(p.team, targetEntry[0], [w]);
@@ -2174,7 +2179,9 @@
 
       checkFootPickup(p);
 
-      if (p.hand.length > 0) {
+      // Guard: Never discard the final Foot card if team cannot legally go out
+      const blockedFromGoingOut = p.inFoot && p.hand.length === 1 && !canGoOut(p.team);
+      if (p.hand.length > 0 && !blockedFromGoingOut) {
         let discardIdx = p.hand.findIndex(c => c.rank === '3');
         if (discardIdx === -1) {
           discardIdx = p.hand.findIndex(c => !isWild(c));
