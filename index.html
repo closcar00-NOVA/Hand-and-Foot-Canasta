@@ -44,10 +44,10 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
-body {
+    body {
       font-family: 'Montserrat', sans-serif;
       background:
-        radial-gradient(circle at 75% 50%, rgba(10, 48, 32, 0.25) 0%, rgba(4, 20, 13, 0.65) 75%, rgba(2, 8, 6, 0.85) 100%),
+        radial-gradient(circle at 50% 42%, rgba(10, 48, 32, 0.25) 0%, rgba(4, 20, 13, 0.62) 75%, rgba(2, 8, 6, 0.85) 100%),
         url('green-felt-texture.png') center/cover no-repeat fixed,
         var(--felt-deep);
       color: var(--text-main);
@@ -94,46 +94,32 @@ body {
       white-space: nowrap;
     }
 
+    /* Expanded Top Bar Chips for Round/Goal & Min Meld */
     .hud-stats {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 14px;
       flex-wrap: wrap;
     }
 
     .stat-chip {
-      background: rgba(255,255,255,0.04);
-      border: 1px solid var(--gold-dim);
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 0.75rem;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid var(--gold-dim);
+      border-radius: 10px;
+      padding: 7px 18px;
+      min-width: 185px;
+      justify-content: center;
+      font-size: 0.86rem;
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-weight: 600;
+      gap: 8px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
     }
 
-    .stat-chip strong { color: var(--gold-bright); }
-
-    /* Team A & Team B Top Bar Chips */
-    .stat-chip.chip-team-a {
-      background: var(--team-a-bg);
-      border: 1.5px solid var(--team-a-border);
-      color: var(--team-a);
+    .stat-chip strong {
+      color: var(--gold-bright);
       font-weight: 800;
-    }
-    .stat-chip.chip-team-a strong {
-      color: #ffffff;
-    }
-
-    .stat-chip.chip-team-b {
-      background: var(--team-b-bg);
-      border: 1.5px solid var(--team-b-border);
-      color: var(--team-b);
-      font-weight: 800;
-    }
-    .stat-chip.chip-team-b strong {
-      color: #ffffff;
     }
 
     .top-actions {
@@ -421,13 +407,131 @@ body {
       min-width: 0;
     }
 
-    /* Seats Row — White Neon Default, Neon Green Active Turn */
-    .seats-row {
+    /* Team Columns + Down-Bracket Layout */
+    .teams-seats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: start;
     }
 
+    @media (max-width: 900px) {
+      .teams-seats-grid { grid-template-columns: 1fr; }
+    }
+
+    .team-column {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .team-header-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 9px 18px;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 1rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-align: center;
+      background: var(--panel);
+    }
+
+    .team-header-box.team-a {
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.22), rgba(0, 120, 150, 0.18));
+      border: 2px solid var(--team-a-border);
+      color: var(--team-a);
+      box-shadow: 0 0 18px var(--team-a-glow);
+    }
+
+    .team-header-box.team-b {
+      background: linear-gradient(180deg, rgba(255, 107, 53, 0.22), rgba(165, 58, 20, 0.18));
+      border: 2px solid var(--team-b-border);
+      color: var(--team-b);
+      box-shadow: 0 0 18px var(--team-b-glow);
+    }
+
+    .team-header-score {
+      color: #ffffff;
+      font-size: 1.06rem;
+      font-weight: 900;
+      padding-left: 12px;
+      border-left: 1.5px solid rgba(255, 255, 255, 0.3);
+    }
+
+    /* Down-Bracket Connector between Team Header and Teammates */
+    .team-bracket {
+      position: relative;
+      height: 20px;
+      margin: 4px 0 4px;
+    }
+
+    .team-bracket::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 2px;
+      height: 10px;
+    }
+
+    .team-bracket::after {
+      content: '';
+      position: absolute;
+      top: 9px;
+      left: 24%;
+      right: 24%;
+      height: 11px;
+      border-top: 2px solid;
+      border-left: 2px solid;
+      border-right: 2px solid;
+      border-top-left-radius: 6px;
+      border-top-right-radius: 6px;
+    }
+
+    .team-bracket.single-player::after {
+      display: none;
+    }
+
+    .team-bracket.single-player::before {
+      height: 19px;
+    }
+
+    .team-bracket.bracket-a::before {
+      background: var(--team-a-border);
+      box-shadow: 0 0 8px var(--team-a-glow);
+    }
+
+    .team-bracket.bracket-a::after {
+      border-color: var(--team-a-border);
+      box-shadow: 0 -2px 10px var(--team-a-glow);
+    }
+
+    .team-bracket.bracket-b::before {
+      background: var(--team-b-border);
+      box-shadow: 0 0 8px var(--team-b-glow);
+    }
+
+    .team-bracket.bracket-b::after {
+      border-color: var(--team-b-border);
+      box-shadow: 0 -2px 10px var(--team-b-glow);
+    }
+
+    .team-players-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .team-players-grid.single-player {
+      grid-template-columns: 1fr;
+    }
+
+    /* Player Cards — White Neon Default, Neon Green Active Turn */
     .seat-card {
       background: var(--panel);
       border: 2px solid rgba(255, 255, 255, 0.85);
@@ -478,51 +582,35 @@ body {
     }
 
     .seat-name {
-      font-weight: 700;
-      font-size: 0.85rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-
-    /* Larger, Distinct Team Badges in Player Profile Boxes */
-    .team-tag {
-      font-size: 0.74rem;
       font-weight: 800;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      padding: 3px 9px;
-      border-radius: 999px;
+      font-size: 0.92rem;
+      color: #ffffff;
       white-space: nowrap;
-    }
-
-    .team-tag.team-a {
-      background: var(--team-a-bg);
-      color: var(--team-a);
-      border: 1.5px solid var(--team-a-border);
-      box-shadow: 0 0 8px var(--team-a-glow);
-    }
-
-    .team-tag.team-b {
-      background: var(--team-b-bg);
-      color: var(--team-b);
-      border: 1.5px solid var(--team-b-border);
-      box-shadow: 0 0 8px var(--team-b-glow);
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .seat-meta {
       margin-top: 5px;
-      font-size: 0.73rem;
-      color: var(--text-muted);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #cfd9d3;
       display: flex;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .seat-meta strong {
+      color: #ffffff;
+      font-weight: 800;
     }
 
     .foot-badge {
       color: #7ef7b4;
       font-weight: 800;
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
       text-shadow: 0 0 8px rgba(126, 247, 180, 0.45);
     }
 
@@ -1210,8 +1298,6 @@ body {
     <div class="hud-stats">
       <div class="stat-chip" id="hudGoalChip">Round <strong id="hudRound">1 / 4</strong></div>
       <div class="stat-chip">Min Meld <strong id="hudMinMeld">50 pts</strong></div>
-      <div class="stat-chip chip-team-a">TEAM A <strong id="hudScoreA">0</strong></div>
-      <div class="stat-chip chip-team-b">TEAM B <strong id="hudScoreB">0</strong></div>
     </div>
     <div class="top-actions">
       <button id="btnAudio" onclick="toggleAudio()">SFX: ON</button>
@@ -1241,8 +1327,8 @@ body {
   </div>
 
   <main class="table-wrap">
-    <!-- Player Seats -->
-    <section class="seats-row" id="seatsRow"></section>
+    <!-- Team Bracket Headers & Player Seats -->
+    <section class="teams-seats-grid" id="seatsRow"></section>
 
     <!-- Center Arena -->
     <section class="center-arena">
@@ -2556,6 +2642,51 @@ body {
       });
     }
 
+    function buildTeamColumn(teamKey, playersWithIdx) {
+      const col = document.createElement('div');
+      col.className = 'team-column';
+      const isA = teamKey === 'A';
+      const isSingle = playersWithIdx.length === 1;
+      const score = isA ? state.scores.A : state.scores.B;
+
+      const header = document.createElement('div');
+      header.className = `team-header-box ${isA ? 'team-a' : 'team-b'}`;
+      header.innerHTML = `
+        <span>TEAM ${teamKey}</span>
+        <span class="team-header-score">${score.toLocaleString()} PTS</span>
+      `;
+      col.appendChild(header);
+
+      const bracket = document.createElement('div');
+      bracket.className = `team-bracket ${isA ? 'bracket-a' : 'bracket-b'}${isSingle ? ' single-player' : ''}`;
+      col.appendChild(bracket);
+
+      const grid = document.createElement('div');
+      grid.className = `team-players-grid${isSingle ? ' single-player' : ''}`;
+
+      playersWithIdx.forEach(({ p, idx }) => {
+        const ringClass = isA ? 'ring-team-a' : 'ring-team-b';
+        const div = document.createElement('div');
+        div.className = 'seat-card' + (idx === state.currentPlayer && !state.roundOver ? ' active-turn' : '');
+        div.innerHTML = `
+          <div class="avatar-ring ${ringClass}">
+            <img src="${p.avatar}" alt="${p.name}" onerror="this.style.display='none'; this.parentElement.textContent='${p.initials}';" />
+          </div>
+          <div class="seat-info">
+            <div class="seat-name">${p.name}</div>
+            <div class="seat-meta">
+              <span>${p.inFoot ? 'Foot' : 'Hand'}: <strong>${p.hand.length}</strong></span>
+              <span class="${p.inFoot ? 'foot-badge' : ''}">${p.inFoot ? 'IN FOOT' : `Foot: <strong>${p.foot.length}</strong>`}</span>
+            </div>
+          </div>
+        `;
+        grid.appendChild(div);
+      });
+
+      col.appendChild(grid);
+      return col;
+    }
+
     function render() {
       if (!state) return;
       const minMeld = getMinMeld(state.round);
@@ -2570,8 +2701,6 @@ body {
       }
 
       document.getElementById('hudMinMeld').textContent = `${minMeld} pts`;
-      document.getElementById('hudScoreA').textContent = state.scores.A.toLocaleString();
-      document.getElementById('hudScoreB').textContent = state.scores.B.toLocaleString();
       document.getElementById('stockCount').textContent = state.stock.length;
       document.getElementById('discardCount').textContent = state.discard.length;
       document.getElementById('stockDrawLabel').textContent = `DRAW ${drawCount}`;
@@ -2581,30 +2710,17 @@ body {
         document.getElementById('lastUpdateText').textContent = state.lastUpdate;
       }
 
+      // Render Team A (left) and Team B (right) columns with down-brackets
       const seatsRow = document.getElementById('seatsRow');
       seatsRow.innerHTML = '';
+      const teamAPlayers = [];
+      const teamBPlayers = [];
       state.players.forEach((p, idx) => {
-        const teamClass = p.team === 'A' ? 'team-a' : 'team-b';
-        const ringClass = p.team === 'A' ? 'ring-team-a' : 'ring-team-b';
-        const div = document.createElement('div');
-        div.className = 'seat-card' + (idx === state.currentPlayer && !state.roundOver ? ' active-turn' : '');
-        div.innerHTML = `
-          <div class="avatar-ring ${ringClass}">
-            <img src="${p.avatar}" alt="${p.name}" onerror="this.style.display='none'; this.parentElement.textContent='${p.initials}';" />
-          </div>
-          <div class="seat-info">
-            <div class="seat-name">
-              <span>${p.name}</span>
-              <span class="team-tag ${teamClass}">TEAM ${p.team}</span>
-            </div>
-            <div class="seat-meta">
-              <span>${p.inFoot ? 'Foot' : 'Hand'}: <strong>${p.hand.length}</strong></span>
-              <span class="${p.inFoot ? 'foot-badge' : ''}">${p.inFoot ? 'IN FOOT' : `Foot: ${p.foot.length}`}</span>
-            </div>
-          </div>
-        `;
-        seatsRow.appendChild(div);
+        if (p.team === 'A') teamAPlayers.push({ p, idx });
+        else teamBPlayers.push({ p, idx });
       });
+      seatsRow.appendChild(buildTeamColumn('A', teamAPlayers));
+      seatsRow.appendChild(buildTeamColumn('B', teamBPlayers));
 
       const discSlot = document.getElementById('discardTopSlot');
       discSlot.innerHTML = '';
