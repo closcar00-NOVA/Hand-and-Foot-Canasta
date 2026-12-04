@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+\<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -1284,7 +1284,7 @@
               <tr><td><span class="badge-dirty">Dirty Book</span> (7 w/ wilds)</td><td class="pts-pos">+300</td></tr>
               <tr><td><span class="badge-wild">Wild Book</span> (if enabled)</td><td class="pts-pos">+1,500</td></tr>
               <tr><td><strong>Going Out First</strong></td><td class="pts-pos">+100</td></tr>
-              <tr><td><strong>Illegal Go-Out Penalty</strong></td><td class="pts-neg">-100</td></tr>
+              <tr><td><strong>Illegal Go-Out Penalty</strong></td><td class="pts-neg">-100 (forfeits turn)</td></tr>
             </tbody>
           </table>
         </div>
@@ -1302,7 +1302,7 @@
       <ul class="rules-list">
         <li><strong>Picking Up the Foot:</strong> Once your Hand hits 0 cards (by melding or discarding), your Foot automatically loads into your hand.</li>
         <li><strong>Going Out Requirements:</strong> To play or discard your final Foot card and end the round, your team needs at least <strong>2 Clean Books &amp; 2 Dirty Books</strong> in 4-Player mode (or <strong>1 Clean &amp; 1 Dirty</strong> in 2-Player mode).</li>
-        <li><strong>Asking Partner (GO OUT?):</strong> In 4-Player mode, click <strong>GO OUT?</strong> to ask Helen for permission before playing or discarding your final Foot card. Trying to go out without the required books—or without Helen's approval—triggers a <strong>-100 point penalty</strong>.</li>
+        <li><strong>Asking Partner (GO OUT?):</strong> In 4-Player mode, click <strong>GO OUT?</strong> to ask Helen for permission before playing or discarding your final Foot card. Trying to go out without the required books—or without Helen's approval—triggers a <strong>-100 point penalty</strong> and forfeits your turn to the next player.</li>
         <li><strong>Scoring:</strong> Add Books + Melded Cards + Going Out Bonus, then <strong>subtract</strong> all cards left in your team's Hands/Feet plus any penalties.</li>
       </ul>
 
@@ -1769,18 +1769,18 @@
       if (!canGoOut('A')) {
         const req = requiredBooks();
         state.teams.A.goOutPenalties = (state.teams.A.goOutPenalties || 0) + 100;
+        selectedIds.clear();
         playTone(170, 0.28, 'sawtooth', 0.1);
-        showBanner(`PENALTY (-100 pts)! Need ${req.clean} Clean & ${req.dirty} Dirty books to go out.`);
-        saveGame();
-        render();
+        showBanner(`PENALTY (-100 pts)! Turn forfeited — need ${req.clean} Clean & ${req.dirty} Dirty books to go out.`);
+        nextTurn();
         return false;
       }
       if (state.numPlayers === 4 && !state.partnerGoOutApproved) {
         state.teams.A.goOutPenalties = (state.teams.A.goOutPenalties || 0) + 100;
+        selectedIds.clear();
         playTone(170, 0.28, 'sawtooth', 0.1);
-        showBanner('PENALTY (-100 pts)! Click "GO OUT?" to get Helen\'s approval first.');
-        saveGame();
-        render();
+        showBanner('PENALTY (-100 pts)! Turn forfeited — click "GO OUT?" to get Helen\'s approval first.');
+        nextTurn();
         return false;
       }
       return true;
@@ -2064,7 +2064,7 @@
         const candidates = Object.entries(byRank).filter(([, arr]) => arr.length >= 3);
         let totalPts = candidates.reduce((s, [, arr]) => s + arr.reduce((a, c) => a + cardPoints(c), 0), 0);
 
-        // Sharp AI can also include a 2-natural + 1-wild set or a 3+ wild book to hit initial meld
+        // Sharp AI can also include a 2-natural + 1-wild set to hit initial meld
         let sharpWildSet = null;
         if (isSharp && totalPts < minPts && wildsInHand.length > 0) {
           const pair = Object.entries(byRank).find(([, arr]) => arr.length === 2);
@@ -2114,7 +2114,6 @@
               addCardsToTeamMeld(p.team, 'WILD', curWilds);
             }
           } else if (curWilds.length > 0) {
-            // Add a wild to an incomplete meld that can safely accept one
             const targetEntry = Object.entries(team.melds).find(([rk, cards]) => {
               if (rk === 'WILD' || cards.length >= 7) return false;
               const nats = cards.filter(c => !isWild(c)).length;
