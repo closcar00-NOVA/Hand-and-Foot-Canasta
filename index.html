@@ -1,4 +1,4 @@
-\<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -293,12 +293,33 @@
       text-transform: uppercase;
       color: var(--gold-bright);
       line-height: 1.25;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
     .end-overlay-card.winner-a .end-overlay-title { color: var(--team-a); text-shadow: 0 0 18px rgba(0, 229, 255, 0.45); }
     .end-overlay-card.winner-b .end-overlay-title { color: var(--team-b); text-shadow: 0 0 18px rgba(255, 107, 53, 0.45); }
     .end-overlay-card.zero-stock .end-overlay-title { color: #ff7b72; text-shadow: 0 0 18px rgba(231, 76, 60, 0.45); }
+
+    .end-overlay-move {
+      display: none;
+      margin: 0 auto 18px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(212, 175, 55, 0.38);
+      font-size: 0.9rem;
+      color: #f5f2e8;
+      line-height: 1.55;
+      max-width: 520px;
+    }
+
+    .end-overlay-move.show {
+      display: block;
+    }
+
+    .end-overlay-move strong {
+      color: var(--gold-bright);
+    }
 
     .end-overlay-sub {
       font-size: 0.95rem;
@@ -1140,6 +1161,7 @@
   <div class="end-overlay" id="endOverlay" onclick="dismissEndOverlay()">
     <div class="end-overlay-card" id="endOverlayCard">
       <div class="end-overlay-title" id="endOverlayTitle">ROUND ENDED</div>
+      <div class="end-overlay-move" id="endOverlayMove"></div>
       <div class="end-overlay-sub" id="endOverlaySub"></div>
       <div class="end-overlay-hint">Click anywhere to view Scorecard</div>
     </div>
@@ -1487,6 +1509,11 @@
       return ROUND_MINIMUMS[Math.min(Math.max(round - 1, 0), 3)];
     }
 
+    function formatCardShort(card) {
+      if (!card) return '';
+      return card.rank === 'JOKER' ? 'Joker ★' : `${card.rank}${card.suit}`;
+    }
+
     function toggleGoalInputs() {
       const type = document.getElementById('optGoalType').value;
       document.getElementById('rowGoalRounds').style.display = type === 'rounds' ? 'flex' : 'none';
@@ -1540,12 +1567,20 @@
       }
     }
 
-    function showEndOverlay(title, subtitle, styleClass) {
+    function showEndOverlay(title, subtitle, styleClass, moveHtml = '') {
       const overlay = document.getElementById('endOverlay');
       const card = document.getElementById('endOverlayCard');
+      const moveEl = document.getElementById('endOverlayMove');
       card.className = 'end-overlay-card' + (styleClass ? ' ' + styleClass : '');
       document.getElementById('endOverlayTitle').textContent = title;
       document.getElementById('endOverlaySub').textContent = subtitle;
+      if (moveHtml) {
+        moveEl.innerHTML = moveHtml;
+        moveEl.classList.add('show');
+      } else {
+        moveEl.innerHTML = '';
+        moveEl.classList.remove('show');
+      }
       overlay.classList.add('open');
     }
 
@@ -1917,7 +1952,8 @@
         addCardsToTeamMeld('A', rank, chosen);
         checkFootPickup(p);
         if (p.inFoot && p.hand.length === 0) {
-          endRound('A');
+          const meldLabel = rank === 'WILD' ? 'Wilds' : `${rank}s`;
+          endRound('A', p.name, `Melded final ${chosen.length === 1 ? 'card' : 'cards'} into ${meldLabel}`);
           return;
         }
       } else {
@@ -1982,7 +2018,7 @@
       playTone(340, 0.07);
 
       if (p.inFoot && p.hand.length === 0) {
-        endRound('A');
+        endRound('A', p.name, `Discarded final card: ${formatCardShort(card)}`);
         return;
       }
       checkFootPickup(p);
@@ -2014,6 +2050,7 @@
       const drawCount = state.drawCount || 2;
       const minPts = getMinMeld(state.round);
       let tookDiscard = false;
+      let finalMoveDesc = '';
 
       // Sharp AI: Try to pick up the Discard Pile if holding 2 matching naturals
       if (isSharp && state.discard.length > 0) {
@@ -2036,6 +2073,7 @@
               addCardsToTeamMeld(p.team, top.rank, [...usedNaturals, topCard]);
               p.hand.push(...taken);
               tookDiscard = true;
+              finalMoveDesc = `Melded into ${top.rank}s`;
               showBanner(`${p.name} picked up the Discard Pile with ${top.rank}s!`);
             }
           }
@@ -2084,11 +2122,13 @@
             const ids = new Set(arr.map(c => c.id));
             p.hand = p.hand.filter(c => !ids.has(c.id));
             addCardsToTeamMeld(p.team, rank, arr);
+            finalMoveDesc = `Melded into ${rank}s`;
           });
           if (sharpWildSet) {
             const ids = new Set(sharpWildSet.cards.map(c => c.id));
             p.hand = p.hand.filter(c => !ids.has(c.id));
             addCardsToTeamMeld(p.team, sharpWildSet.rank, sharpWildSet.cards);
+            finalMoveDesc = `Melded into ${sharpWildSet.rank}s`;
           }
           showBanner(`${p.name} unlocked Team ${p.team}'s Initial Meld!`);
         }
@@ -2100,6 +2140,7 @@
               const ids = new Set(arr.map(c => c.id));
               p.hand = p.hand.filter(c => !ids.has(c.id));
               addCardsToTeamMeld(p.team, rank, arr);
+              finalMoveDesc = `Melded final ${arr.length === 1 ? 'card' : 'cards'} into ${rank}s`;
             }
           }
         });
@@ -2112,6 +2153,7 @@
               const ids = new Set(curWilds.map(c => c.id));
               p.hand = p.hand.filter(c => !ids.has(c.id));
               addCardsToTeamMeld(p.team, 'WILD', curWilds);
+              finalMoveDesc = `Melded final ${curWilds.length === 1 ? 'card' : 'cards'} into Wilds`;
             }
           } else if (curWilds.length > 0) {
             const targetEntry = Object.entries(team.melds).find(([rk, cards]) => {
@@ -2124,6 +2166,7 @@
               const w = curWilds[0];
               p.hand = p.hand.filter(c => c.id !== w.id);
               addCardsToTeamMeld(p.team, targetEntry[0], [w]);
+              finalMoveDesc = `Melded wild into ${targetEntry[0]}s`;
             }
           }
         }
@@ -2139,17 +2182,18 @@
         if (discardIdx === -1) discardIdx = 0;
         const [disc] = p.hand.splice(discardIdx, 1);
         state.discard.push(disc);
+        finalMoveDesc = `Discarded final card: ${formatCardShort(disc)}`;
       }
 
       if (p.inFoot && p.hand.length === 0 && canGoOut(p.team)) {
-        endRound(p.team);
+        endRound(p.team, p.name, finalMoveDesc || 'Played final Foot card');
         return;
       }
       checkFootPickup(p);
       nextTurn();
     }
 
-    function endRound(goingOutTeam) {
+    function endRound(goingOutTeam, winningPlayerName = null, finalMove = '') {
       state.roundOver = true;
       clearNewlyDrawnGlow();
       const calcTeam = (teamKey) => {
@@ -2204,11 +2248,15 @@
       }
 
       state.lastUpdate = goingOutTeam
-        ? `Round ${state.round} ended — Team ${goingOutTeam} went out!`
+        ? `Round ${state.round} ended — ${winningPlayerName || ('Team ' + goingOutTeam)} went out (${finalMove})!`
         : `Round ${state.round} ended — Zero stockpile remaining.`;
 
       saveGame();
       render();
+
+      const moveHtml = (goingOutTeam && winningPlayerName)
+        ? `<div>Going Out Player: <strong>${winningPlayerName}</strong> (Team ${goingOutTeam})</div><div>Final Move: <strong>${finalMove}</strong></div>`
+        : '';
 
       if (!goingOutTeam) {
         if (state.matchOver) {
@@ -2230,20 +2278,23 @@
           showEndOverlay(
             `WINNER - TEAM ${matchWinner}`,
             `Match Complete! Final Score: Team A ${state.scores.A.toLocaleString()} — Team B ${state.scores.B.toLocaleString()}`,
-            matchWinner === 'A' ? 'winner-a' : 'winner-b'
+            matchWinner === 'A' ? 'winner-a' : 'winner-b',
+            moveHtml
           );
         } else {
           showEndOverlay(
             'MATCH TIED!',
             `Match Complete! Both teams finished with ${state.scores.A.toLocaleString()} points.`,
-            ''
+            '',
+            moveHtml
           );
         }
       } else {
         showEndOverlay(
           `WINNER - TEAM ${goingOutTeam}`,
-          `Team ${goingOutTeam} went out first in Round ${state.round}! (Team A: ${resA.total} pts | Team B: ${resB.total} pts)`,
-          goingOutTeam === 'A' ? 'winner-a' : 'winner-b'
+          `Round ${state.round} Complete — Team A: ${resA.total} pts | Team B: ${resB.total} pts`,
+          goingOutTeam === 'A' ? 'winner-a' : 'winner-b',
+          moveHtml
         );
       }
     }
