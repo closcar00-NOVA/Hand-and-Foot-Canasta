@@ -592,6 +592,16 @@
       font-size: 0.72rem;
     }
 
+    .badge-wild {
+      background: rgba(0, 229, 255, 0.16);
+      border: 1px solid rgba(0, 229, 255, 0.75);
+      color: #8ceeff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.72rem;
+    }
+
     /* Melds Board with Aligned Team Borders */
     .melds-grid {
       display: grid;
@@ -672,6 +682,11 @@
       box-shadow: 0 0 16px rgba(243, 156, 18, 0.28);
     }
 
+    .meld-pile.book-wild {
+      border-color: var(--wild-glow);
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
+    }
+
     .meld-pile.just-locked {
       animation: goldBookLock 1.2s ease;
     }
@@ -690,9 +705,10 @@
       margin-bottom: 5px;
     }
 
-    /* Keep Clean/Dirty badges compact inside meld cards */
+    /* Keep Clean/Dirty/Wild badges compact inside meld cards */
     .meld-top .badge-clean,
-    .meld-top .badge-dirty {
+    .meld-top .badge-dirty,
+    .meld-top .badge-wild {
       font-size: 0.66rem;
       padding: 2px 6px;
       white-space: nowrap;
@@ -770,7 +786,7 @@
       background: linear-gradient(180deg, #fff5f5, #ffe0e0);
     }
 
-    /* Light-blue / white highlight glow for newly drawn cards from DRAW 2 */
+    /* Light-blue / white highlight glow for newly drawn cards */
     .card.newly-drawn {
       border: 2.5px solid #8ceeff;
       box-shadow: 0 0 16px rgba(140, 238, 255, 0.95), 0 0 28px rgba(255, 255, 255, 0.65), 0 6px 14px rgba(0, 0, 0, 0.45);
@@ -1008,6 +1024,7 @@
 
     .bd-clean { color: #5ef29a; }
     .bd-dirty { color: #ffb84d; }
+    .bd-wild { color: #8ceeff; }
     .bd-meld { color: var(--gold-bright); }
     .bd-purple { color: var(--purple-bonus); }
     .bd-penalty { color: #ff5c5c; }
@@ -1054,9 +1071,16 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      padding: 8px 0;
+      padding: 9px 0;
       border-bottom: 1px solid rgba(255,255,255,0.08);
       font-size: 0.84rem;
+    }
+
+    .form-hint {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-top: 2px;
     }
 
     select {
@@ -1068,6 +1092,25 @@
       font-family: inherit;
       font-weight: 700;
     }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stepper-val {
+      min-width: 82px;
+      text-align: center;
+      font-weight: 800;
+      color: var(--gold-bright);
+      font-size: 0.88rem;
+    }
+
+    .stepper button {
+      padding: 4px 10px;
+      font-size: 0.74rem;
+    }
   </style>
 </head>
 <body>
@@ -1078,7 +1121,7 @@
       <span class="brand-pill" id="autosaveBadge">AUTO-SAVE ON</span>
     </div>
     <div class="hud-stats">
-      <div class="stat-chip">Round <strong id="hudRound">1 / 4</strong></div>
+      <div class="stat-chip" id="hudGoalChip">Round <strong id="hudRound">1 / 4</strong></div>
       <div class="stat-chip">Min Meld <strong id="hudMinMeld">50 pts</strong></div>
       <div class="stat-chip chip-team-a">TEAM A <strong id="hudScoreA">0</strong></div>
       <div class="stat-chip chip-team-b">TEAM B <strong id="hudScoreB">0</strong></div>
@@ -1111,8 +1154,8 @@
       <div class="piles-panel">
         <div class="pile-box">
           <div class="pile-label">Draw Pile (<span id="stockCount">0</span>)</div>
-          <div class="card-back" onclick="humanDrawStock()" title="Draw 2 cards">
-            <span>DRAW 2</span>
+          <div class="card-back" onclick="humanDrawStock()" title="Draw cards from Stock">
+            <span id="stockDrawLabel">DRAW 2</span>
             <span style="font-size:0.64rem; opacity:0.75; margin-top:4px;">STOCK</span>
           </div>
         </div>
@@ -1229,7 +1272,7 @@
               <tr><td>Round 1</td><td><strong>50 pts</strong></td></tr>
               <tr><td>Round 2</td><td><strong>90 pts</strong></td></tr>
               <tr><td>Round 3</td><td><strong>120 pts</strong></td></tr>
-              <tr><td>Round 4</td><td><strong>150 pts</strong></td></tr>
+              <tr><td>Round 4+</td><td><strong>150 pts (cap)</strong></td></tr>
             </tbody>
           </table>
           <table style="margin-bottom:0;">
@@ -1239,6 +1282,7 @@
             <tbody>
               <tr><td><span class="badge-clean">Clean Book</span> (7 naturals)</td><td class="pts-pos">+500</td></tr>
               <tr><td><span class="badge-dirty">Dirty Book</span> (7 w/ wilds)</td><td class="pts-pos">+300</td></tr>
+              <tr><td><span class="badge-wild">Wild Book</span> (if enabled)</td><td class="pts-pos">+1,500</td></tr>
               <tr><td><strong>Going Out First</strong></td><td class="pts-pos">+100</td></tr>
               <tr><td><strong>Illegal Go-Out Penalty</strong></td><td class="pts-neg">-100</td></tr>
             </tbody>
@@ -1248,8 +1292,8 @@
 
       <h3>Turn Flow</h3>
       <ul class="rules-list">
-        <li><strong>Draw:</strong> Click <strong>Draw 2</strong> (or the Stock) to draw <strong>2 cards</strong>, OR click <strong>Pickup</strong> (or the Discard Pile) to take the top card plus the <strong>6 cards beneath it</strong> (requires 2 natural matching cards in hand to immediately meld it).</li>
-        <li><strong>Meld:</strong> Start a new meld with at least <strong>3 cards</strong> of the same rank (suits don't matter, no runs). Every meld must always contain <strong>more natural cards than wilds</strong>.</li>
+        <li><strong>Draw:</strong> Click <strong>Draw</strong> (or the Stock) to draw your match's configured card count, OR click <strong>Pickup</strong> (or the Discard Pile) to take the top card plus the <strong>6 cards beneath it</strong> (requires 2 natural matching cards in hand to immediately meld it).</li>
+        <li><strong>Meld:</strong> Start a new meld with at least <strong>3 cards</strong> of the same rank (suits don't matter, no runs). Standard melds must always contain <strong>more natural cards than wilds</strong>. If <strong>Wild Card Books</strong> are enabled, you may also meld pure 2s and Jokers (3+ to start, 7 for +1,500).</li>
         <li><strong>Initial Meld Staging:</strong> Before your team's first meld in a round, select sets and click <strong>Meld Selected</strong> to stage them until you meet the round minimum, then click <strong>Lock Initial Meld</strong>.</li>
         <li><strong>Discard:</strong> Select 1 card and click <strong>Discard 1</strong> to end your turn. Always discard <strong>3s</strong> early—they cannot be melded and penalize you if caught in hand.</li>
       </ul>
@@ -1259,7 +1303,7 @@
         <li><strong>Picking Up the Foot:</strong> Once your Hand hits 0 cards (by melding or discarding), your Foot automatically loads into your hand.</li>
         <li><strong>Going Out Requirements:</strong> To play or discard your final Foot card and end the round, your team needs at least <strong>2 Clean Books &amp; 2 Dirty Books</strong> in 4-Player mode (or <strong>1 Clean &amp; 1 Dirty</strong> in 2-Player mode).</li>
         <li><strong>Asking Partner (GO OUT?):</strong> In 4-Player mode, click <strong>GO OUT?</strong> to ask Helen for permission before playing or discarding your final Foot card. Trying to go out without the required books—or without Helen's approval—triggers a <strong>-100 point penalty</strong>.</li>
-        <li><strong>Scoring:</strong> Add Books + Melded Cards + Going Out Bonus, then <strong>subtract</strong> all cards left in your team's Hands/Feet plus any penalties. Highest total after 4 rounds wins.</li>
+        <li><strong>Scoring:</strong> Add Books + Melded Cards + Going Out Bonus, then <strong>subtract</strong> all cards left in your team's Hands/Feet plus any penalties.</li>
       </ul>
 
       <div style="margin-top:16px; display:flex; justify-content:flex-end;">
@@ -1275,20 +1319,114 @@
         <h2>New Hand &amp; Foot Match</h2>
         <button onclick="closeSetupModal()">Close</button>
       </div>
+
       <div class="form-row">
-        <label>Game Mode</label>
+        <div>
+          <label>Game Mode</label>
+          <span class="form-hint">Play 2v2 with Helen or 1v1 against Alice</span>
+        </div>
         <select id="optPlayers">
           <option value="4" selected>4 Players (2v2 Partnerships)</option>
           <option value="2">2 Players (1v1)</option>
         </select>
       </div>
+
       <div class="form-row">
-        <label>Cards per Hand &amp; Foot</label>
+        <div>
+          <label>Cards per Hand &amp; Foot</label>
+          <span class="form-hint">Cards dealt to each player's Hand and Foot</span>
+        </div>
         <select id="optStackSize">
           <option value="13" selected>13 Cards (Video Standard)</option>
           <option value="11">11 Cards (Classic)</option>
         </select>
       </div>
+
+      <div class="form-row">
+        <div>
+          <label>Decks Used (2 Jokers/Deck)</label>
+          <span class="form-hint">More decks prevent early zero-stockpile rounds</span>
+        </div>
+        <select id="optDecks">
+          <option value="3">3 Decks (162 cards)</option>
+          <option value="4">4 Decks (216 cards)</option>
+          <option value="5" selected>5 Decks (270 cards — Standard)</option>
+          <option value="6">6 Decks (324 cards)</option>
+          <option value="7">7 Decks (378 cards)</option>
+          <option value="8">8 Decks (432 cards)</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label>Draw Card Amount</label>
+          <span class="form-hint">Cards drawn from the Stockpile each turn</span>
+        </div>
+        <select id="optDrawCount">
+          <option value="1">Draw 1 Card</option>
+          <option value="2" selected>Draw 2 Cards (Standard)</option>
+          <option value="3">Draw 3 Cards (Samba Pace)</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label>Winner Goal</label>
+          <span class="form-hint">Play by fixed rounds or race to a point total</span>
+        </div>
+        <select id="optGoalType" onchange="toggleGoalInputs()">
+          <option value="rounds" selected>Number of Rounds</option>
+          <option value="points">Number of Points</option>
+        </select>
+      </div>
+
+      <div class="form-row" id="rowGoalRounds">
+        <div>
+          <label>Total Rounds</label>
+          <span class="form-hint">Initial meld minimum caps at 150 pts on Round 4+</span>
+        </div>
+        <select id="optGoalRounds">
+          <option value="2">2 Rounds (Quick)</option>
+          <option value="4" selected>4 Rounds (Standard)</option>
+          <option value="6">6 Rounds (Extended)</option>
+          <option value="8">8 Rounds (Marathon)</option>
+        </select>
+      </div>
+
+      <div class="form-row" id="rowGoalPoints" style="display:none;">
+        <div>
+          <label>Target Points</label>
+          <span class="form-hint">Adjust in 1,000-point increments</span>
+        </div>
+        <div class="stepper">
+          <button type="button" onclick="adjustGoalPoints(-1000)">-1,000</button>
+          <span class="stepper-val" id="optGoalPointsLabel">10,000</span>
+          <button type="button" onclick="adjustGoalPoints(1000)">+1,000</button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label>Wild Card Books (+1,500 pts)</label>
+          <span class="form-hint">Allow 7-card books made purely of 2s &amp; Jokers</span>
+        </div>
+        <select id="optWildBooks">
+          <option value="false" selected>Off (Standard)</option>
+          <option value="true">On (+1,500 Bonus)</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label>AI Difficulty</label>
+          <span class="form-hint">Sharp AI hunts the discard pile &amp; builds dirty/wild books</span>
+        </div>
+        <select id="optAiMode">
+          <option value="casual" selected>Casual AI</option>
+          <option value="sharp">Sharp AI</option>
+        </select>
+      </div>
+
       <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
         <button onclick="closeSetupModal()">Cancel</button>
         <button class="primary" onclick="startNewMatch()">Deal Round 1</button>
@@ -1300,7 +1438,7 @@
   <div class="modal-backdrop" id="scoreModal" onclick="handleBackdropClose(event, 'scoreModal')">
     <div class="modal">
       <div class="modal-header">
-        <h2 id="scoreModalTitle">4-Round Scorecard</h2>
+        <h2 id="scoreModalTitle">Match Scorecard</h2>
         <button onclick="closeScoreModal()">Close</button>
       </div>
       <table>
@@ -1321,7 +1459,7 @@
   </div>
 
   <script>
-    const SAVE_KEY = 'hand_foot_canasta_vip_v2';
+    const SAVE_KEY = 'hand_foot_canasta_vip_v3';
     const AI_TURN_DELAY_MS = 1800; // Natural table pace for AI players
     const DRAW_HIGHLIGHT_MS = 7000; // 7-second glow for newly drawn cards
     const ROUND_MINIMUMS = [50, 90, 120, 150];
@@ -1343,6 +1481,22 @@
     let newlyDrawnTimer = null;
     let stagedMelds = [];
     let sortMode = 'rank';
+    let setupGoalPoints = 10000;
+
+    function getMinMeld(round) {
+      return ROUND_MINIMUMS[Math.min(Math.max(round - 1, 0), 3)];
+    }
+
+    function toggleGoalInputs() {
+      const type = document.getElementById('optGoalType').value;
+      document.getElementById('rowGoalRounds').style.display = type === 'rounds' ? 'flex' : 'none';
+      document.getElementById('rowGoalPoints').style.display = type === 'points' ? 'flex' : 'none';
+    }
+
+    function adjustGoalPoints(delta) {
+      setupGoalPoints = Math.min(50000, Math.max(2000, setupGoalPoints + delta));
+      document.getElementById('optGoalPointsLabel').textContent = setupGoalPoints.toLocaleString();
+    }
 
     function clearNewlyDrawnGlow() {
       newlyDrawnIds.clear();
@@ -1417,11 +1571,10 @@
       return card.suit === '♥' || card.suit === '♦';
     }
 
-    function buildShoe(numPlayers) {
-      const decks = numPlayers + 1;
+    function buildShoe(numDecks) {
       const shoe = [];
       let uid = 1;
-      for (let d = 0; d < decks; d++) {
+      for (let d = 0; d < numDecks; d++) {
         for (const suit of SUITS) {
           for (const rank of ['A','2','3','4','5','6','7','8','9','10','J','Q','K']) {
             shoe.push({ id: `c_${uid++}`, rank, suit });
@@ -1453,6 +1606,13 @@
         const parsed = JSON.parse(raw);
         if (parsed && parsed.players && parsed.teams) {
           state = parsed;
+          if (!state.numDecks) state.numDecks = state.numPlayers + 1;
+          if (!state.drawCount) state.drawCount = 2;
+          if (!state.goalType) state.goalType = 'rounds';
+          if (!state.goalRounds) state.goalRounds = 4;
+          if (!state.goalPoints) state.goalPoints = 10000;
+          if (state.wildBooksEnabled === undefined) state.wildBooksEnabled = false;
+          if (!state.aiMode) state.aiMode = 'casual';
           if (state.teams.A.goOutPenalties === undefined) state.teams.A.goOutPenalties = 0;
           if (state.teams.B.goOutPenalties === undefined) state.teams.B.goOutPenalties = 0;
           if (state.partnerGoOutApproved === undefined) state.partnerGoOutApproved = false;
@@ -1465,9 +1625,23 @@
     function startNewMatch() {
       const numPlayers = parseInt(document.getElementById('optPlayers').value, 10);
       const stackSize = parseInt(document.getElementById('optStackSize').value, 10);
+      const numDecks = parseInt(document.getElementById('optDecks').value, 10);
+      const drawCount = parseInt(document.getElementById('optDrawCount').value, 10);
+      const goalType = document.getElementById('optGoalType').value;
+      const goalRounds = parseInt(document.getElementById('optGoalRounds').value, 10);
+      const wildBooksEnabled = document.getElementById('optWildBooks').value === 'true';
+      const aiMode = document.getElementById('optAiMode').value;
+
       state = {
         numPlayers,
         stackSize,
+        numDecks,
+        drawCount,
+        goalType,
+        goalRounds,
+        goalPoints: setupGoalPoints,
+        wildBooksEnabled,
+        aiMode,
         round: 1,
         scores: { A: 0, B: 0 },
         roundHistory: [],
@@ -1480,7 +1654,7 @@
     }
 
     function dealRound() {
-      const shoe = buildShoe(state.numPlayers);
+      const shoe = buildShoe(state.numDecks || (state.numPlayers + 1));
       const players = [];
       for (let i = 0; i < state.numPlayers; i++) {
         const cfg = state.numPlayers === 2
@@ -1513,7 +1687,7 @@
       state.roundOver = false;
       state.partnerGoOutApproved = false;
       state.lastLockedKey = null;
-      state.lastUpdate = `Round ${state.round} dealt — Minimum initial meld is ${ROUND_MINIMUMS[state.round - 1]} pts.`;
+      state.lastUpdate = `Round ${state.round} dealt — Minimum initial meld is ${getMinMeld(state.round)} pts.`;
       selectedIds.clear();
       clearNewlyDrawnGlow();
       stagedMelds = [];
@@ -1524,15 +1698,19 @@
     }
 
     function countBooks(teamKey) {
-      let clean = 0, dirty = 0;
+      let clean = 0, dirty = 0, wild = 0;
       const melds = state.teams[teamKey].melds;
-      Object.values(melds).forEach(cards => {
+      Object.entries(melds).forEach(([rank, cards]) => {
         if (cards.length >= 7) {
-          const hasWild = cards.some(isWild);
-          if (hasWild) dirty++; else clean++;
+          if (rank === 'WILD') {
+            wild++;
+          } else {
+            const hasWild = cards.some(isWild);
+            if (hasWild) dirty++; else clean++;
+          }
         }
       });
-      return { clean, dirty };
+      return { clean, dirty, wild };
     }
 
     function requiredBooks() {
@@ -1611,8 +1789,9 @@
     function humanDrawStock() {
       if (state.roundOver || state.currentPlayer !== 0 || state.phase !== 'draw') return;
       const p = state.players[0];
+      const count = state.drawCount || 2;
       clearNewlyDrawnGlow();
-      for (let i = 0; i < 2 && state.stock.length > 0; i++) {
+      for (let i = 0; i < count && state.stock.length > 0; i++) {
         const drawn = state.stock.pop();
         p.hand.push(drawn);
         newlyDrawnIds.add(drawn.id);
@@ -1670,9 +1849,13 @@
       team.melds[rank].push(...cards);
       if (beforeLen < 7 && team.melds[rank].length >= 7) {
         state.lastLockedKey = `${teamKey}_${rank}`;
-        const isClean = !team.melds[rank].some(isWild);
         playTone(784, 0.22, 'sine', 0.12);
-        showBanner(`${teamKey === 'A' ? 'Your Team' : 'Opponents'} locked a ${isClean ? 'CLEAN (+500)' : 'DIRTY (+300)'} Book of ${rank}s!`);
+        if (rank === 'WILD') {
+          showBanner(`${teamKey === 'A' ? 'Your Team' : 'Opponents'} locked a WILD BOOK (+1,500)!`);
+        } else {
+          const isClean = !team.melds[rank].some(isWild);
+          showBanner(`${teamKey === 'A' ? 'Your Team' : 'Opponents'} locked a ${isClean ? 'CLEAN (+500)' : 'DIRTY (+300)'} Book of ${rank}s!`);
+        }
       }
     }
 
@@ -1689,30 +1872,38 @@
 
       const naturals = chosen.filter(c => !isWild(c));
       const wilds = chosen.filter(isWild);
-      if (naturals.length === 0) {
-        showBanner('Every meld requires natural cards.', false);
-        return;
-      }
-
-      const rank = naturals[0].rank;
-      if (!naturals.every(c => c.rank === rank)) {
-        showBanner('Selected natural cards must share the same rank.', false);
-        return;
-      }
-
       const team = state.teams.A;
-      const existing = team.melds[rank] || [];
-      const totalNat = existing.filter(c => !isWild(c)).length + naturals.length;
-      const totalWild = existing.filter(isWild).length + wilds.length;
+      let rank = null;
 
-      if (totalNat <= totalWild) {
-        showBanner('Melds must always have more natural cards than wilds.', false);
-        return;
-      }
+      if (naturals.length === 0) {
+        if (!state.wildBooksEnabled) {
+          showBanner('Every meld requires natural cards (Wild Card Books are Off).', false);
+          return;
+        }
+        rank = 'WILD';
+        const existingWild = team.melds['WILD'] || [];
+        if (existingWild.length === 0 && chosen.length < 3) {
+          showBanner('A new Wild Card Book requires at least 3 wild cards.', false);
+          return;
+        }
+      } else {
+        rank = naturals[0].rank;
+        if (!naturals.every(c => c.rank === rank)) {
+          showBanner('Selected natural cards must share the same rank.', false);
+          return;
+        }
+        const existing = team.melds[rank] || [];
+        const totalNat = existing.filter(c => !isWild(c)).length + naturals.length;
+        const totalWild = existing.filter(isWild).length + wilds.length;
 
-      if (existing.length === 0 && chosen.length < 3) {
-        showBanner('A new meld requires at least 3 cards.', false);
-        return;
+        if (totalNat <= totalWild) {
+          showBanner('Melds must always have more natural cards than wilds.', false);
+          return;
+        }
+        if (existing.length === 0 && chosen.length < 3) {
+          showBanner('A new meld requires at least 3 cards.', false);
+          return;
+        }
       }
 
       if (team.hasInitialMeld && p.inFoot && chosen.length === p.hand.length) {
@@ -1743,7 +1934,7 @@
     }
 
     function commitStagedMelds() {
-      const minPts = ROUND_MINIMUMS[state.round - 1];
+      const minPts = getMinMeld(state.round);
       if (stagedPoints() < minPts) {
         showBanner(`Need at least ${minPts} points to lock your initial meld.`, false);
         return;
@@ -1819,14 +2010,51 @@
       if (state.roundOver) return;
       const p = state.players[state.currentPlayer];
       const team = state.teams[p.team];
+      const isSharp = state.aiMode === 'sharp';
+      const drawCount = state.drawCount || 2;
+      const minPts = getMinMeld(state.round);
+      let tookDiscard = false;
 
-      for (let i = 0; i < 2 && state.stock.length > 0; i++) {
-        p.hand.push(state.stock.pop());
+      // Sharp AI: Try to pick up the Discard Pile if holding 2 matching naturals
+      if (isSharp && state.discard.length > 0) {
+        const top = state.discard[state.discard.length - 1];
+        if (top.rank !== '3' && !isWild(top)) {
+          const naturals = p.hand.filter(c => c.rank === top.rank);
+          if (naturals.length >= 2) {
+            const setPts = cardPoints(top) * 3;
+            if (team.hasInitialMeld || setPts >= minPts) {
+              const takeCount = Math.min(7, state.discard.length);
+              const taken = state.discard.splice(state.discard.length - takeCount, takeCount);
+              const topCard = taken.pop();
+              const matchIds = [naturals[0].id, naturals[1].id];
+              const usedNaturals = [];
+              p.hand = p.hand.filter(c => {
+                if (matchIds.includes(c.id)) { usedNaturals.push(c); return false; }
+                return true;
+              });
+              team.hasInitialMeld = true;
+              addCardsToTeamMeld(p.team, top.rank, [...usedNaturals, topCard]);
+              p.hand.push(...taken);
+              tookDiscard = true;
+              showBanner(`${p.name} picked up the Discard Pile with ${top.rank}s!`);
+            }
+          }
+        }
+      }
+
+      // Standard Draw if Discard wasn't taken
+      if (!tookDiscard) {
+        for (let i = 0; i < drawCount && state.stock.length > 0; i++) {
+          p.hand.push(state.stock.pop());
+        }
       }
 
       const byRank = {};
+      const wildsInHand = [];
       p.hand.forEach(c => {
-        if (c.rank !== '3' && !isWild(c)) {
+        if (isWild(c)) {
+          wildsInHand.push(c);
+        } else if (c.rank !== '3') {
           if (!byRank[c.rank]) byRank[c.rank] = [];
           byRank[c.rank].push(c);
         }
@@ -1834,17 +2062,38 @@
 
       if (!team.hasInitialMeld) {
         const candidates = Object.entries(byRank).filter(([, arr]) => arr.length >= 3);
-        const totalPts = candidates.reduce((s, [, arr]) => s + arr.reduce((a, c) => a + cardPoints(c), 0), 0);
-        if (totalPts >= ROUND_MINIMUMS[state.round - 1]) {
+        let totalPts = candidates.reduce((s, [, arr]) => s + arr.reduce((a, c) => a + cardPoints(c), 0), 0);
+
+        // Sharp AI can also include a 2-natural + 1-wild set or a 3+ wild book to hit initial meld
+        let sharpWildSet = null;
+        if (isSharp && totalPts < minPts && wildsInHand.length > 0) {
+          const pair = Object.entries(byRank).find(([, arr]) => arr.length === 2);
+          if (pair) {
+            const w = wildsInHand[0];
+            const pairPts = pair[1].reduce((a, c) => a + cardPoints(c), 0) + cardPoints(w);
+            if (totalPts + pairPts >= minPts) {
+              sharpWildSet = { rank: pair[0], cards: [...pair[1], w] };
+              totalPts += pairPts;
+            }
+          }
+        }
+
+        if (totalPts >= minPts) {
           team.hasInitialMeld = true;
           candidates.forEach(([rank, arr]) => {
             const ids = new Set(arr.map(c => c.id));
             p.hand = p.hand.filter(c => !ids.has(c.id));
             addCardsToTeamMeld(p.team, rank, arr);
           });
+          if (sharpWildSet) {
+            const ids = new Set(sharpWildSet.cards.map(c => c.id));
+            p.hand = p.hand.filter(c => !ids.has(c.id));
+            addCardsToTeamMeld(p.team, sharpWildSet.rank, sharpWildSet.cards);
+          }
           showBanner(`${p.name} unlocked Team ${p.team}'s Initial Meld!`);
         }
       } else {
+        // Play natural melds & additions
         Object.entries(byRank).forEach(([rank, arr]) => {
           if (team.melds[rank] || arr.length >= 3) {
             if (p.hand.length - arr.length >= 1 || (p.inFoot && canGoOut(p.team))) {
@@ -1854,6 +2103,31 @@
             }
           }
         });
+
+        // Sharp AI: Build Wild Card Books or add wilds to push Dirty Books
+        if (isSharp) {
+          const curWilds = p.hand.filter(isWild);
+          if (state.wildBooksEnabled && (team.melds['WILD'] || curWilds.length >= 3)) {
+            if (curWilds.length > 0 && (p.hand.length - curWilds.length >= 1 || (p.inFoot && canGoOut(p.team)))) {
+              const ids = new Set(curWilds.map(c => c.id));
+              p.hand = p.hand.filter(c => !ids.has(c.id));
+              addCardsToTeamMeld(p.team, 'WILD', curWilds);
+            }
+          } else if (curWilds.length > 0) {
+            // Add a wild to an incomplete meld that can safely accept one
+            const targetEntry = Object.entries(team.melds).find(([rk, cards]) => {
+              if (rk === 'WILD' || cards.length >= 7) return false;
+              const nats = cards.filter(c => !isWild(c)).length;
+              const wlds = cards.filter(isWild).length;
+              return nats > wlds + 1;
+            });
+            if (targetEntry && p.hand.length > 1) {
+              const w = curWilds[0];
+              p.hand = p.hand.filter(c => c.id !== w.id);
+              addCardsToTeamMeld(p.team, targetEntry[0], [w]);
+            }
+          }
+        }
       }
 
       checkFootPickup(p);
@@ -1883,6 +2157,7 @@
         const books = countBooks(teamKey);
         const cleanPts = books.clean * 500;
         const dirtyPts = books.dirty * 300;
+        const wildPts = books.wild * 1500;
         const goOutPts = goingOutTeam === teamKey ? 100 : 0;
         let meldedPts = 0;
         Object.values(state.teams[teamKey].melds).forEach(arr => {
@@ -1896,9 +2171,10 @@
           });
         });
         return {
-          total: cleanPts + dirtyPts + goOutPts + meldedPts - penaltyPts,
+          total: cleanPts + dirtyPts + wildPts + goOutPts + meldedPts - penaltyPts,
           cleanPts,
           dirtyPts,
+          wildPts,
           books,
           goOutPts,
           meldedPts,
@@ -1917,7 +2193,16 @@
         detailA: resA,
         detailB: resB
       });
-      if (state.round >= 4) state.matchOver = true;
+
+      if (state.goalType === 'points') {
+        if (state.scores.A >= state.goalPoints || state.scores.B >= state.goalPoints) {
+          state.matchOver = true;
+        }
+      } else {
+        if (state.round >= (state.goalRounds || 4)) {
+          state.matchOver = true;
+        }
+      }
 
       state.lastUpdate = goingOutTeam
         ? `Round ${state.round} ended — Team ${goingOutTeam} went out!`
@@ -1930,8 +2215,8 @@
         if (state.matchOver) {
           const matchWinner = state.scores.A > state.scores.B ? 'A' : (state.scores.B > state.scores.A ? 'B' : null);
           const sub = matchWinner
-            ? `Match Complete — WINNER - TEAM ${matchWinner} (${state.scores.A} to ${state.scores.B})`
-            : `Match Complete — Tied at ${state.scores.A} points!`;
+            ? `Match Complete — WINNER - TEAM ${matchWinner} (${state.scores.A.toLocaleString()} to ${state.scores.B.toLocaleString()})`
+            : `Match Complete — Tied at ${state.scores.A.toLocaleString()} points!`;
           showEndOverlay('ROUND ENDED - ZERO STOCKPILE REMAINING', sub, 'zero-stock');
         } else {
           showEndOverlay(
@@ -1945,13 +2230,13 @@
         if (matchWinner) {
           showEndOverlay(
             `WINNER - TEAM ${matchWinner}`,
-            `4-Round Match Complete! Final Score: Team A ${state.scores.A} — Team B ${state.scores.B}`,
+            `Match Complete! Final Score: Team A ${state.scores.A.toLocaleString()} — Team B ${state.scores.B.toLocaleString()}`,
             matchWinner === 'A' ? 'winner-a' : 'winner-b'
           );
         } else {
           showEndOverlay(
             'MATCH TIED!',
-            `4-Round Match Complete! Both teams finished with ${state.scores.A} points.`,
+            `Match Complete! Both teams finished with ${state.scores.A.toLocaleString()} points.`,
             ''
           );
         }
@@ -1966,7 +2251,7 @@
 
     function advanceRound() {
       closeScoreModal();
-      if (state.round < 4) {
+      if (!state.matchOver) {
         state.round++;
         dealRound();
       } else {
@@ -2042,19 +2327,26 @@
       }
       entries.forEach(([rank, cards]) => {
         const isBook = cards.length >= 7;
+        const isWildPile = rank === 'WILD';
         const hasWild = cards.some(isWild);
         const pile = document.createElement('div');
         pile.className = 'meld-pile' +
-          (isBook ? (hasWild ? ' book-dirty' : ' book-clean') : '') +
+          (isBook ? (isWildPile ? ' book-wild' : (hasWild ? ' book-dirty' : ' book-clean')) : '') +
           (state.lastLockedKey === `${teamKey}_${rank}` ? ' just-locked' : '');
 
         const badge = isBook
-          ? (hasWild ? '<span class="badge-dirty">DIRTY +300</span>' : '<span class="badge-clean">CLEAN +500</span>')
+          ? (isWildPile
+              ? '<span class="badge-wild">WILD +1500</span>'
+              : (hasWild ? '<span class="badge-dirty">DIRTY +300</span>' : '<span class="badge-clean">CLEAN +500</span>'))
           : `<span class="meld-count">${cards.length}/7</span>`;
+
+        const labelHtml = isWildPile
+          ? `<span class="meld-rank-label" style="color:var(--wild-glow);">Wilds</span>`
+          : `<span class="meld-rank-label">${rank}<span class="meld-rank-suffix">s</span></span>`;
 
         pile.innerHTML = `
           <div class="meld-top">
-            <span class="meld-rank-label">${rank}<span class="meld-rank-suffix">s</span></span>
+            ${labelHtml}
             ${badge}
           </div>
           <div class="meld-sub">
@@ -2068,13 +2360,24 @@
 
     function render() {
       if (!state) return;
-      const minMeld = ROUND_MINIMUMS[state.round - 1];
-      document.getElementById('hudRound').textContent = `${state.round} / 4`;
+      const minMeld = getMinMeld(state.round);
+      const drawCount = state.drawCount || 2;
+      const drawWord = drawCount === 1 ? 'card' : 'cards';
+
+      // Top HUD Round / Goal display
+      if (state.goalType === 'points') {
+        document.getElementById('hudGoalChip').innerHTML = `Round <strong>${state.round}</strong> &bull; Goal <strong>${state.goalPoints.toLocaleString()}</strong>`;
+      } else {
+        document.getElementById('hudGoalChip').innerHTML = `Round <strong>${state.round} / ${state.goalRounds || 4}</strong>`;
+      }
+
       document.getElementById('hudMinMeld').textContent = `${minMeld} pts`;
-      document.getElementById('hudScoreA').textContent = state.scores.A;
-      document.getElementById('hudScoreB').textContent = state.scores.B;
+      document.getElementById('hudScoreA').textContent = state.scores.A.toLocaleString();
+      document.getElementById('hudScoreB').textContent = state.scores.B.toLocaleString();
       document.getElementById('stockCount').textContent = state.stock.length;
       document.getElementById('discardCount').textContent = state.discard.length;
+      document.getElementById('stockDrawLabel').textContent = `DRAW ${drawCount}`;
+      document.getElementById('btnDraw2').textContent = `Draw ${drawCount}`;
 
       if (state.lastUpdate) {
         document.getElementById('lastUpdateText').textContent = state.lastUpdate;
@@ -2117,14 +2420,14 @@
       const topText = state.roundOver
         ? 'Round Complete — Check Scorecard.'
         : (activeP.isHuman
-            ? (state.phase === 'draw' ? 'Your Turn — Draw 2 cards or Pickup the Discard Pile.' : 'Your Turn — Meld sets or Discard 1 card.')
+            ? (state.phase === 'draw' ? `Your Turn — Draw ${drawCount} ${drawWord} or Pickup the Discard Pile.` : 'Your Turn — Meld sets or Discard 1 card.')
             : `${activeP.name} is thinking...`);
 
       const bottomHtml = state.roundOver
         ? 'Round Complete — Check <span class="action-red">Scorecard</span>.'
         : (activeP.isHuman
             ? (state.phase === 'draw'
-                ? 'Your Turn — <span class="action-red">Draw 2</span> cards or <span class="action-red">Pickup</span> the Discard Pile.'
+                ? `Your Turn — <span class="action-red">Draw ${drawCount}</span> ${drawWord} or <span class="action-red">Pickup</span> the Discard Pile.`
                 : 'Your Turn — <span class="action-red">Meld</span> sets or <span class="action-red">Discard 1</span> card.')
             : `${activeP.name} is thinking...`);
 
@@ -2146,10 +2449,14 @@
 
       const booksA = countBooks('A');
       const req = requiredBooks();
-      document.getElementById('bookProgress').innerHTML = `
+      let bookHtml = `
         <span class="badge-clean">Clean Books: ${booksA.clean} / ${req.clean}</span>
         <span class="badge-dirty">Dirty Books: ${booksA.dirty} / ${req.dirty}</span>
       `;
+      if (state.wildBooksEnabled) {
+        bookHtml += `<span class="badge-wild">Wild Books: ${booksA.wild}</span>`;
+      }
+      document.getElementById('bookProgress').innerHTML = bookHtml;
 
       document.getElementById('teamAMeldStatus').textContent = teamA.hasInitialMeld ? 'Initial Meld Complete' : `Needs ${minMeld} pts`;
       document.getElementById('teamBMeldStatus').textContent = state.teams.B.hasInitialMeld ? 'Initial Meld Complete' : `Needs ${minMeld} pts`;
@@ -2174,7 +2481,6 @@
       document.getElementById('btnDraw2').disabled = !isMyDraw;
       document.getElementById('btnPickup').disabled = !isMyDraw || state.discard.length === 0;
 
-      // GO OUT? button visibility & state (4-Player Partnerships)
       const goOutBtn = document.getElementById('btnGoOut');
       const goOutSep = document.getElementById('goOutSep');
       if (state.numPlayers === 4) {
@@ -2196,7 +2502,22 @@
 
     function openRulesModal() { document.getElementById('rulesModal').classList.add('open'); }
     function closeRulesModal() { document.getElementById('rulesModal').classList.remove('open'); }
-    function openSetupModal() { document.getElementById('setupModal').classList.add('open'); }
+    function openSetupModal() {
+      if (state) {
+        document.getElementById('optPlayers').value = String(state.numPlayers || 4);
+        document.getElementById('optStackSize').value = String(state.stackSize || 13);
+        document.getElementById('optDecks').value = String(state.numDecks || 5);
+        document.getElementById('optDrawCount').value = String(state.drawCount || 2);
+        document.getElementById('optGoalType').value = state.goalType || 'rounds';
+        document.getElementById('optGoalRounds').value = String(state.goalRounds || 4);
+        setupGoalPoints = state.goalPoints || 10000;
+        document.getElementById('optGoalPointsLabel').textContent = setupGoalPoints.toLocaleString();
+        document.getElementById('optWildBooks').value = state.wildBooksEnabled ? 'true' : 'false';
+        document.getElementById('optAiMode').value = state.aiMode || 'casual';
+        toggleGoalInputs();
+      }
+      document.getElementById('setupModal').classList.add('open');
+    }
     function closeSetupModal() { document.getElementById('setupModal').classList.remove('open'); }
     function closeScoreModal() { document.getElementById('scoreModal').classList.remove('open'); }
 
@@ -2218,14 +2539,20 @@
       if (!d) return '<span style="color:var(--text-muted);">—</span>';
       const cleanVal = d.cleanPts !== undefined ? d.cleanPts : (d.books ? d.books.clean * 500 : 0);
       const dirtyVal = d.dirtyPts !== undefined ? d.dirtyPts : (d.books ? d.books.dirty * 300 : 0);
+      const wildVal = d.wildPts || 0;
       const goOutVal = d.goOutPts || 0;
       const meldVal = d.meldedPts || 0;
       const penVal = d.penaltyPts || 0;
+
+      const wildRow = (state.wildBooksEnabled || wildVal > 0)
+        ? `<div class="bd-line bd-wild"><span class="bd-label">WILD BOOKS</span><span class="bd-val">+${wildVal}</span></div>`
+        : '';
 
       return `
         <div class="breakdown-list">
           <div class="bd-line bd-clean"><span class="bd-label">CLEAN BOOKS</span><span class="bd-val">+${cleanVal}</span></div>
           <div class="bd-line bd-dirty"><span class="bd-label">DIRTY BOOKS</span><span class="bd-val">+${dirtyVal}</span></div>
+          ${wildRow}
           <div class="bd-line bd-meld"><span class="bd-label">MELDED CARDS</span><span class="bd-val">+${meldVal}</span></div>
           <div class="bd-line bd-purple"><span class="bd-label">GOING OUT FIRST</span><span class="bd-val">${goOutVal > 0 ? '+' + goOutVal : '0'}</span></div>
           <div class="bd-line bd-penalty"><span class="bd-label">PENALTIES</span><span class="bd-val">${penVal > 0 ? '-' + penVal : '0'}</span></div>
@@ -2259,8 +2586,8 @@
       tbody.innerHTML += `
         <tr>
           <th>TOTAL</th>
-          <th style="color:var(--team-a); font-size:0.95rem;">${state.scores.A} pts</th>
-          <th style="color:var(--team-b); font-size:0.95rem;">${state.scores.B} pts</th>
+          <th style="color:var(--team-a); font-size:0.95rem;">${state.scores.A.toLocaleString()} pts</th>
+          <th style="color:var(--team-b); font-size:0.95rem;">${state.scores.B.toLocaleString()} pts</th>
         </tr>
       `;
 
@@ -2276,7 +2603,22 @@
         setTimeout(runAITurn, AI_TURN_DELAY_MS);
       }
     } else {
-      state = { numPlayers: 4, stackSize: 13, round: 1, scores: { A: 0, B: 0 }, roundHistory: [], roundOver: false, matchOver: false };
+      state = {
+        numPlayers: 4,
+        stackSize: 13,
+        numDecks: 5,
+        drawCount: 2,
+        goalType: 'rounds',
+        goalRounds: 4,
+        goalPoints: 10000,
+        wildBooksEnabled: false,
+        aiMode: 'casual',
+        round: 1,
+        scores: { A: 0, B: 0 },
+        roundHistory: [],
+        roundOver: false,
+        matchOver: false
+      };
       dealRound();
     }
   </script>
