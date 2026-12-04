@@ -208,7 +208,7 @@
       background: rgba(231, 76, 60, 0.14);
     }
 
-    /* Alert Banner (Foot Pickup & Book Lock) */
+    /* Standard Alert Banner (Book Lock, Warnings, etc.) */
     .alert-banner {
       position: fixed;
       top: 66px;
@@ -234,6 +234,96 @@
     .alert-banner.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
+    }
+
+    /* Prominent FOOT ALERT Banner (Non-blocking, clickable to dismiss) */
+    .foot-alert-wrap {
+      position: fixed;
+      top: 118px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      z-index: 75;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      width: min(92vw, 620px);
+    }
+
+    .foot-alert-wrap.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    .foot-alert-card {
+      pointer-events: auto;
+      cursor: pointer;
+      background: radial-gradient(circle at 50% 20%, rgba(20, 44, 34, 0.98), rgba(6, 12, 9, 0.97) 85%);
+      border: 2.5px solid var(--gold-bright);
+      border-radius: 16px;
+      padding: 16px 26px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.82), 0 0 32px rgba(212, 175, 55, 0.45);
+    }
+
+    .foot-alert-card.foot-team-a {
+      border-color: var(--team-a);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.82), 0 0 34px rgba(0, 229, 255, 0.5);
+      animation: footPulseA 1.15s ease-in-out infinite;
+    }
+
+    .foot-alert-card.foot-team-b {
+      border-color: var(--team-b);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.82), 0 0 34px rgba(255, 107, 53, 0.55);
+      animation: footPulseB 1.15s ease-in-out infinite;
+    }
+
+    @keyframes footPulseA {
+      0%, 100% { box-shadow: 0 18px 48px rgba(0,0,0,0.82), 0 0 26px rgba(0, 229, 255, 0.45); }
+      50% { box-shadow: 0 18px 54px rgba(0,0,0,0.88), 0 0 46px rgba(0, 229, 255, 0.85); }
+    }
+
+    @keyframes footPulseB {
+      0%, 100% { box-shadow: 0 18px 48px rgba(0,0,0,0.82), 0 0 26px rgba(255, 107, 53, 0.45); }
+      50% { box-shadow: 0 18px 54px rgba(0,0,0,0.88), 0 0 46px rgba(255, 107, 53, 0.88); }
+    }
+
+    .foot-alert-kicker {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      padding: 3px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: var(--gold-bright);
+    }
+
+    .foot-alert-title {
+      font-size: clamp(1.15rem, 2.4vw, 1.55rem);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+
+    .foot-alert-card.foot-team-a .foot-alert-title {
+      color: var(--team-a);
+      text-shadow: 0 0 16px rgba(0, 229, 255, 0.5);
+    }
+
+    .foot-alert-card.foot-team-b .foot-alert-title {
+      color: var(--team-b);
+      text-shadow: 0 0 16px rgba(255, 107, 53, 0.55);
+    }
+
+    .foot-alert-sub {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #e6eee9;
     }
 
     /* Large End-of-Round / Winner Overlay (Stays until clicked) */
@@ -457,7 +547,8 @@
 
     .foot-badge {
       color: #7ef7b4;
-      font-weight: 700;
+      font-weight: 800;
+      text-shadow: 0 0 8px rgba(126, 247, 180, 0.45);
     }
 
     /* Center Arena: Stock, Discard & Status */
@@ -1157,6 +1248,15 @@
 
   <div class="alert-banner" id="alertBanner"></div>
 
+  <!-- Prominent FOOT ALERT Banner -->
+  <div class="foot-alert-wrap" id="footAlertWrap">
+    <div class="foot-alert-card" id="footAlertCard" onclick="dismissFootAlert()" title="Click to dismiss">
+      <div class="foot-alert-kicker" id="footAlertKicker">FOOT ALERT</div>
+      <div class="foot-alert-title" id="footAlertTitle">PLAYER IS IN THEIR FOOT!</div>
+      <div class="foot-alert-sub" id="footAlertSub">Pick up the pace — don't get caught holding points!</div>
+    </div>
+  </div>
+
   <!-- Large Click-to-Dismiss End-of-Round / Winner Overlay -->
   <div class="end-overlay" id="endOverlay" onclick="dismissEndOverlay()">
     <div class="end-overlay-card" id="endOverlayCard">
@@ -1501,6 +1601,7 @@
     let selectedIds = new Set();
     let newlyDrawnIds = new Set();
     let newlyDrawnTimer = null;
+    let footAlertTimer = null;
     let stagedMelds = [];
     let sortMode = 'rank';
     let setupGoalPoints = 10000;
@@ -1546,6 +1647,73 @@
         osc.start();
         osc.stop(audioCtx.currentTime + dur);
       } catch (e) {}
+    }
+
+    // Distinct 4-note ascending chime fanfare when any player enters their Foot
+    function playFootAlertSound() {
+      if (!audioEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        const notes = [
+          { freq: 523.25, offset: 0.00, dur: 0.14 }, // C5
+          { freq: 659.25, offset: 0.11, dur: 0.14 }, // E5
+          { freq: 783.99, offset: 0.22, dur: 0.16 }, // G5
+          { freq: 1046.5, offset: 0.34, dur: 0.38 }  // C6
+        ];
+        notes.forEach(n => {
+          const osc = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc2.type = 'sine';
+          osc.frequency.setValueAtTime(n.freq, now + n.offset);
+          osc2.frequency.setValueAtTime(n.freq * 2, now + n.offset);
+          gain.gain.setValueAtTime(0.001, now + n.offset);
+          gain.gain.linearRampToValueAtTime(0.11, now + n.offset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.offset + n.dur);
+          osc.connect(gain);
+          osc2.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + n.offset);
+          osc2.start(now + n.offset);
+          osc.stop(now + n.offset + n.dur + 0.02);
+          osc2.stop(now + n.offset + n.dur + 0.02);
+        });
+      } catch (e) {}
+    }
+
+    function showFootAlert(player) {
+      const wrap = document.getElementById('footAlertWrap');
+      const card = document.getElementById('footAlertCard');
+      const kicker = document.getElementById('footAlertKicker');
+      const title = document.getElementById('footAlertTitle');
+      const sub = document.getElementById('footAlertSub');
+
+      card.className = 'foot-alert-card ' + (player.team === 'A' ? 'foot-team-a' : 'foot-team-b');
+      kicker.textContent = `FOOT ALERT • TEAM ${player.team}`;
+      title.textContent = player.isHuman
+        ? 'YOU ARE NOW IN YOUR FOOT!'
+        : `${player.name.toUpperCase()} HIT THEIR FOOT!`;
+      sub.textContent = player.team === 'A'
+        ? 'Your team is pushing to close — lock your books!'
+        : 'Opponents are in their Foot — speed up and shed penalty cards!';
+
+      wrap.classList.add('show');
+      clearTimeout(footAlertTimer);
+      footAlertTimer = setTimeout(dismissFootAlert, 4500);
+
+      if (state) {
+        const msg = `${player.name} (Team ${player.team}) picked up their FOOT!`;
+        state.lastUpdate = msg;
+        const logEl = document.getElementById('lastUpdateText');
+        if (logEl) logEl.textContent = msg;
+      }
+    }
+
+    function dismissFootAlert() {
+      clearTimeout(footAlertTimer);
+      document.getElementById('footAlertWrap').classList.remove('show');
     }
 
     function toggleAudio() {
@@ -1725,6 +1893,7 @@
       state.lastUpdate = `Round ${state.round} dealt — Minimum initial meld is ${getMinMeld(state.round)} pts.`;
       selectedIds.clear();
       clearNewlyDrawnGlow();
+      dismissFootAlert();
       stagedMelds = [];
 
       playTone(440, 0.1);
@@ -1762,8 +1931,8 @@
       if (!player.inFoot && player.hand.length === 0) {
         player.inFoot = true;
         player.hand = player.foot.splice(0);
-        playTone(660, 0.18, 'sine', 0.1);
-        showBanner(`${player.name} picked up their FOOT!`);
+        playFootAlertSound();
+        showFootAlert(player);
       }
     }
 
@@ -2203,6 +2372,7 @@
     function endRound(goingOutTeam, winningPlayerName = null, finalMove = '') {
       state.roundOver = true;
       clearNewlyDrawnGlow();
+      dismissFootAlert();
       const calcTeam = (teamKey) => {
         const books = countBooks(teamKey);
         const cleanPts = books.clean * 500;
@@ -2592,6 +2762,7 @@
         closeRulesModal();
         closeSetupModal();
         closeScoreModal();
+        dismissFootAlert();
       }
     });
 
