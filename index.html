@@ -7,6 +7,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <style>
     :root {
       --bg-dark: #060908;
@@ -1072,13 +1076,13 @@
       pointer-events: none;
     }
 
-    /* Player Hand Dock */
+    /* Player Hand Dock — Thicker White Neon Border with White Glow */
     .hand-dock {
       background: var(--panel);
-      border: 1.5px solid var(--gold);
+      border: 2.5px solid rgba(255, 255, 255, 0.92);
       border-radius: 16px;
       padding: 14px 16px 14px;
-      box-shadow: 0 -4px 28px rgba(0,0,0,0.45);
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.45), 0 0 32px rgba(255, 255, 255, 0.16), 0 -4px 28px rgba(0, 0, 0, 0.45);
       min-width: 0;
     }
 
@@ -1191,7 +1195,7 @@
       background: #0b120f;
       border: 1.5px solid var(--gold);
       border-radius: 16px;
-      max-width: 720px;
+      max-width: 740px;
       width: 100%;
       padding: 20px 22px;
       box-shadow: 0 20px 50px rgba(0,0,0,0.75);
@@ -1240,6 +1244,86 @@
     }
 
     .modal th { color: var(--gold-bright); }
+
+    /* Saved Games List */
+    .saves-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .save-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1.5px solid rgba(212, 175, 55, 0.3);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .save-item.active-save {
+      border-color: var(--neon-green);
+      box-shadow: 0 0 12px rgba(57, 255, 20, 0.2);
+    }
+
+    .save-info {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .save-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+
+    .save-team-a { color: var(--team-a); }
+    .save-team-b { color: var(--team-b); }
+
+    .save-mode-pill {
+      font-size: 0.66rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--gold-dim);
+      color: var(--gold-bright);
+      background: rgba(212, 175, 55, 0.12);
+      font-weight: 800;
+    }
+
+    .save-active-pill {
+      font-size: 0.64rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--neon-green);
+      color: var(--neon-green);
+      background: rgba(57, 255, 20, 0.12);
+      font-weight: 800;
+    }
+
+    .save-meta {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-weight: 600;
+    }
+
+    .save-meta strong { color: #f5f2e8; }
+
+    .save-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
 
     /* Scorecard Breakdown Styling — Montserrat, unbolded titles, bold values */
     .score-round-row td {
@@ -1341,7 +1425,7 @@
       margin-top: 2px;
     }
 
-    select {
+    select, input[type="text"] {
       background: #121f19;
       color: var(--gold-bright);
       border: 1px solid var(--gold-dim);
@@ -1349,6 +1433,17 @@
       padding: 6px 10px;
       font-family: inherit;
       font-weight: 700;
+      font-size: 0.8rem;
+    }
+
+    input[type="text"] {
+      width: 210px;
+      color: #ffffff;
+    }
+
+    input[type="text"]::placeholder {
+      color: rgba(166, 180, 172, 0.65);
+      font-weight: 500;
     }
 
     .stepper {
@@ -1376,7 +1471,7 @@
   <header class="topbar">
     <div class="brand">
       <span>Hand &amp; Foot Canasta</span>
-      <span class="brand-pill" id="autosaveBadge">AUTO-SAVE ON</span>
+      <span class="brand-pill" id="autosaveBadge">CLOUD SYNC</span>
     </div>
     <div class="hud-stats">
       <div class="stat-chip" id="hudGoalChip">Round <strong id="hudRound">1 / 4</strong></div>
@@ -1384,6 +1479,7 @@
     </div>
     <div class="top-actions">
       <button id="btnAudio" onclick="toggleAudio()">SFX: ON</button>
+      <button onclick="openSavesModal()">Saved Games</button>
       <button onclick="openRulesModal()">Rules</button>
       <button onclick="openScoreModal()">Scorecard</button>
       <button onclick="openSetupModal()">New Match</button>
@@ -1500,6 +1596,24 @@
     </section>
   </main>
 
+  <!-- Saved Games Modal (Firebase Cloud) -->
+  <div class="modal-backdrop" id="savesModal" onclick="handleBackdropClose(event, 'savesModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Cloud Saved Games</h2>
+        <button onclick="closeSavesModal()">Close</button>
+      </div>
+      <div id="savesStatusText" style="font-size:0.76rem; color:var(--text-muted); margin-bottom:12px;">
+        Loading cloud saves...
+      </div>
+      <div class="saves-list" id="savesList"></div>
+      <div style="margin-top:16px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+        <button onclick="refreshSavesList()">Refresh List</button>
+        <button class="primary" onclick="closeSavesModal()">Back to Table</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Rules & Card Values Modal -->
   <div class="modal-backdrop" id="rulesModal" onclick="handleBackdropClose(event, 'rulesModal')">
     <div class="modal">
@@ -1587,6 +1701,22 @@
 
       <div class="form-row">
         <div>
+          <label>Team A Name (Your Team)</label>
+          <span class="form-hint">Leave blank to use default "Team A"</span>
+        </div>
+        <input type="text" id="optTeamAName" maxlength="24" placeholder="Team A" />
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label>Team B Name (Opponents)</label>
+          <span class="form-hint">Leave blank to use default "Team B"</span>
+        </div>
+        <input type="text" id="optTeamBName" maxlength="24" placeholder="Team B" />
+      </div>
+
+      <div class="form-row">
+        <div>
           <label>Game Mode</label>
           <span class="form-hint">Play 2v2 with Helen or 1v1 against Alice</span>
         </div>
@@ -1631,6 +1761,8 @@
           <option value="1">Draw 1 Card</option>
           <option value="2" selected>Draw 2 Cards (Standard)</option>
           <option value="3">Draw 3 Cards (Samba Pace)</option>
+          <option value="4">Draw 4 Cards (Turbo)</option>
+          <option value="5">Draw 5 Cards (Blitz)</option>
         </select>
       </div>
 
@@ -1710,8 +1842,8 @@
         <thead>
           <tr>
             <th style="width:22%;">Round</th>
-            <th style="width:39%; color:var(--team-a);">Team A</th>
-            <th style="width:39%; color:var(--team-b);">Team B</th>
+            <th style="width:39%; color:var(--team-a);" id="scoreHeadA">Team A</th>
+            <th style="width:39%; color:var(--team-b);" id="scoreHeadB">Team B</th>
           </tr>
         </thead>
         <tbody id="scoreTableBody"></tbody>
@@ -1724,6 +1856,44 @@
   </div>
 
   <script>
+    // --- FIREBASE CLOUD CONFIGURATION ---
+    const firebaseConfig = {
+      apiKey: "AIzaSyCSWZMLtsbybfGo0ZUaH7UhLVHcokgkhcA",
+      authDomain: "vegas-pro-6256c.firebaseapp.com",
+      projectId: "vegas-pro-6256c",
+      storageBucket: "vegas-pro-6256c.firebasestorage.app",
+      messagingSenderId: "943834106696",
+      appId: "1:943834106696:web:24169c1adf1d83a815017d"
+    };
+
+    const CLOUD_COLLECTION = 'canasta_saves';
+    let db = null;
+    let cloudReady = false;
+    let cloudSaveTimer = null;
+
+    function initFirebase() {
+      try {
+        if (typeof firebase !== 'undefined') {
+          if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+          db = firebase.firestore();
+          firebase.auth().signInAnonymously()
+            .then(() => {
+              cloudReady = true;
+              const badge = document.getElementById('autosaveBadge');
+              if (badge) badge.textContent = 'CLOUD SYNC ON';
+              if (state) syncCurrentGameToCloud();
+            })
+            .catch(() => {
+              const badge = document.getElementById('autosaveBadge');
+              if (badge) badge.textContent = 'LOCAL SAVE';
+            });
+        }
+      } catch (e) {
+        const badge = document.getElementById('autosaveBadge');
+        if (badge) badge.textContent = 'LOCAL SAVE';
+      }
+    }
+
     const SAVE_KEY = 'hand_foot_canasta_vip_v3';
     const AUDIO_KEY = 'hand_foot_canasta_sfx_v1';
     const AI_TURN_DELAY_MS = 1800; // Natural table pace for AI players
@@ -1756,6 +1926,30 @@
     let stagedMelds = [];
     let sortMode = 'rank';
     let setupGoalPoints = 10000;
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function teamName(key) {
+      if (state && state.teamNames && state.teamNames[key]) return state.teamNames[key];
+      return key === 'A' ? 'Team A' : 'Team B';
+    }
+
+    function newSaveId() {
+      return `match_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    function formatDateShort(isoStr) {
+      try {
+        const d = new Date(isoStr);
+        return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      } catch (e) {
+        return 'Today';
+      }
+    }
 
     function syncAudioButton() {
       const btn = document.getElementById('btnAudio');
@@ -1847,7 +2041,7 @@
       const sub = document.getElementById('footAlertSub');
 
       card.className = 'foot-alert-card ' + (player.team === 'A' ? 'foot-team-a' : 'foot-team-b');
-      kicker.textContent = `FOOT ALERT • TEAM ${player.team}`;
+      kicker.textContent = `FOOT ALERT • ${teamName(player.team).toUpperCase()}`;
       title.textContent = player.isHuman
         ? 'YOU ARE NOW IN YOUR FOOT!'
         : `${player.name.toUpperCase()} HIT THEIR FOOT!`;
@@ -1860,7 +2054,7 @@
       footAlertTimer = setTimeout(dismissFootAlert, 4500);
 
       if (state) {
-        const msg = `${player.name} (Team ${player.team}) picked up their FOOT!`;
+        const msg = `${player.name} (${teamName(player.team)}) picked up their FOOT!`;
         state.lastUpdate = msg;
         const logEl = document.getElementById('lastUpdateText');
         if (logEl) logEl.textContent = msg;
@@ -1947,13 +2141,68 @@
       return shoe;
     }
 
+    function syncCurrentGameToCloud() {
+      if (!cloudReady || !db || !state) return;
+      if (!state.saveId) state.saveId = newSaveId();
+      if (!state.startedAt) state.startedAt = new Date().toISOString();
+
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(() => {
+        const docPayload = {
+          saveId: state.saveId,
+          teamAName: teamName('A'),
+          teamBName: teamName('B'),
+          mode: state.numPlayers === 2 ? '1v1' : '2v2',
+          scoreA: state.scores.A || 0,
+          scoreB: state.scores.B || 0,
+          round: state.round || 1,
+          startedAt: state.startedAt,
+          updatedAt: Date.now(),
+          stateJson: JSON.stringify(state)
+        };
+        db.collection(CLOUD_COLLECTION).doc(state.saveId).set(docPayload)
+          .then(() => {
+            const badge = document.getElementById('autosaveBadge');
+            if (badge) {
+              badge.textContent = 'CLOUD SAVED';
+              setTimeout(() => { badge.textContent = 'CLOUD SYNC ON'; }, 900);
+            }
+          })
+          .catch(() => {});
+      }, 350);
+    }
+
     function saveGame() {
       try {
+        if (!state.saveId) state.saveId = newSaveId();
+        if (!state.startedAt) state.startedAt = new Date().toISOString();
         localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-        const badge = document.getElementById('autosaveBadge');
-        badge.textContent = 'SAVED';
-        setTimeout(() => { badge.textContent = 'AUTO-SAVE ON'; }, 900);
+        if (!cloudReady) {
+          const badge = document.getElementById('autosaveBadge');
+          if (badge) {
+            badge.textContent = 'SAVED';
+            setTimeout(() => { badge.textContent = 'LOCAL SAVE'; }, 900);
+          }
+        }
       } catch (e) {}
+      syncCurrentGameToCloud();
+    }
+
+    function normalizeState(parsed) {
+      if (!parsed.saveId) parsed.saveId = newSaveId();
+      if (!parsed.startedAt) parsed.startedAt = new Date().toISOString();
+      if (!parsed.teamNames) parsed.teamNames = { A: 'Team A', B: 'Team B' };
+      if (!parsed.numDecks) parsed.numDecks = parsed.numPlayers + 1;
+      if (!parsed.drawCount) parsed.drawCount = 2;
+      if (!parsed.goalType) parsed.goalType = 'rounds';
+      if (!parsed.goalRounds) parsed.goalRounds = 4;
+      if (!parsed.goalPoints) parsed.goalPoints = 10000;
+      if (parsed.wildBooksEnabled === undefined) parsed.wildBooksEnabled = false;
+      if (!parsed.aiMode) parsed.aiMode = 'casual';
+      if (parsed.teams.A.goOutPenalties === undefined) parsed.teams.A.goOutPenalties = 0;
+      if (parsed.teams.B.goOutPenalties === undefined) parsed.teams.B.goOutPenalties = 0;
+      if (parsed.partnerGoOutApproved === undefined) parsed.partnerGoOutApproved = false;
+      return parsed;
     }
 
     function loadGame() {
@@ -1962,24 +2211,115 @@
         if (!raw) return false;
         const parsed = JSON.parse(raw);
         if (parsed && parsed.players && parsed.teams) {
-          state = parsed;
-          if (!state.numDecks) state.numDecks = state.numPlayers + 1;
-          if (!state.drawCount) state.drawCount = 2;
-          if (!state.goalType) state.goalType = 'rounds';
-          if (!state.goalRounds) state.goalRounds = 4;
-          if (!state.goalPoints) state.goalPoints = 10000;
-          if (state.wildBooksEnabled === undefined) state.wildBooksEnabled = false;
-          if (!state.aiMode) state.aiMode = 'casual';
-          if (state.teams.A.goOutPenalties === undefined) state.teams.A.goOutPenalties = 0;
-          if (state.teams.B.goOutPenalties === undefined) state.teams.B.goOutPenalties = 0;
-          if (state.partnerGoOutApproved === undefined) state.partnerGoOutApproved = false;
+          state = normalizeState(parsed);
           return true;
         }
       } catch (e) {}
       return false;
     }
 
+    function openSavesModal() {
+      document.getElementById('savesModal').classList.add('open');
+      refreshSavesList();
+    }
+
+    function closeSavesModal() {
+      document.getElementById('savesModal').classList.remove('open');
+    }
+
+    function refreshSavesList() {
+      const listEl = document.getElementById('savesList');
+      const statusEl = document.getElementById('savesStatusText');
+
+      if (!cloudReady || !db) {
+        statusEl.textContent = 'Connecting to Firebase Cloud... Make sure you are online.';
+        listEl.innerHTML = '';
+        return;
+      }
+
+      statusEl.textContent = 'Fetching your saved matches from Firebase Cloud...';
+      listEl.innerHTML = '';
+
+      db.collection(CLOUD_COLLECTION).orderBy('updatedAt', 'desc').get()
+        .then(snap => {
+          if (snap.empty) {
+            statusEl.textContent = 'No cloud-saved matches yet. Your current match auto-saves as you play.';
+            return;
+          }
+          statusEl.textContent = `${snap.size} cloud-saved ${snap.size === 1 ? 'match' : 'matches'} found.`;
+          snap.forEach(doc => {
+            const d = doc.data();
+            const isCurrent = state && state.saveId === doc.id;
+            const item = document.createElement('div');
+            item.className = 'save-item' + (isCurrent ? ' active-save' : '');
+            item.innerHTML = `
+              <div class="save-info">
+                <div class="save-title">
+                  <span class="save-team-a">${escapeHtml(d.teamAName || 'Team A')}</span>
+                  <span style="color:var(--text-muted); font-size:0.76rem;">vs.</span>
+                  <span class="save-team-b">${escapeHtml(d.teamBName || 'Team B')}</span>
+                  <span class="save-mode-pill">${escapeHtml(d.mode || '2v2')}</span>
+                  ${isCurrent ? '<span class="save-active-pill">ACTIVE</span>' : ''}
+                </div>
+                <div class="save-meta">
+                  <span>Points: <strong>${(d.scoreA || 0).toLocaleString()}</strong> – <strong>${(d.scoreB || 0).toLocaleString()}</strong></span>
+                  <span>Round <strong>${d.round || 1}</strong></span>
+                  <span>Started: <strong>${formatDateShort(d.startedAt)}</strong></span>
+                </div>
+              </div>
+              <div class="save-actions">
+                <button class="primary" onclick="loadCloudSave('${doc.id}')">${isCurrent ? 'Resume' : 'Load'}</button>
+                <button class="danger" onclick="deleteCloudSave('${doc.id}')">Delete</button>
+              </div>
+            `;
+            listEl.appendChild(item);
+          });
+        })
+        .catch(() => {
+          statusEl.textContent = 'Could not load cloud saves. Check your connection or Firestore rules.';
+        });
+    }
+
+    function loadCloudSave(docId) {
+      if (!cloudReady || !db) return;
+      db.collection(CLOUD_COLLECTION).doc(docId).get()
+        .then(doc => {
+          if (!doc.exists) return;
+          const d = doc.data();
+          const parsed = JSON.parse(d.stateJson);
+          state = normalizeState(parsed);
+          selectedIds.clear();
+          stagedMelds = [];
+          clearNewlyDrawnGlow();
+          dismissFootAlert();
+          try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+          closeSavesModal();
+          render();
+          if (!state.players[state.currentPlayer].isHuman && !state.roundOver) {
+            setTimeout(runAITurn, AI_TURN_DELAY_MS);
+          }
+        })
+        .catch(() => {
+          showBanner('Failed to load cloud save.', false);
+        });
+    }
+
+    function deleteCloudSave(docId) {
+      if (!cloudReady || !db) return;
+      if (!confirm('Delete this saved game from Firebase Cloud?')) return;
+      db.collection(CLOUD_COLLECTION).doc(docId).delete()
+        .then(() => {
+          if (state && state.saveId === docId) {
+            state.saveId = newSaveId();
+          }
+          refreshSavesList();
+        })
+        .catch(() => {});
+    }
+
     function startNewMatch() {
+      const rawA = document.getElementById('optTeamAName').value.trim();
+      const rawB = document.getElementById('optTeamBName').value.trim();
       const numPlayers = parseInt(document.getElementById('optPlayers').value, 10);
       const stackSize = parseInt(document.getElementById('optStackSize').value, 10);
       const numDecks = parseInt(document.getElementById('optDecks').value, 10);
@@ -1990,6 +2330,12 @@
       const aiMode = document.getElementById('optAiMode').value;
 
       state = {
+        saveId: newSaveId(),
+        startedAt: new Date().toISOString(),
+        teamNames: {
+          A: rawA || 'Team A',
+          B: rawB || 'Team B'
+        },
         numPlayers,
         stackSize,
         numDecks,
@@ -2209,10 +2555,10 @@
         state.lastLockedKey = `${teamKey}_${rank}`;
         playTone(784, 0.22, 'sine', 0.12);
         if (rank === 'WILD') {
-          showBanner(`${teamKey === 'A' ? 'Your Team' : 'Opponents'} locked a WILD BOOK (+1,500)!`);
+          showBanner(`${teamName(teamKey)} locked a WILD BOOK (+1,500)!`);
         } else {
           const isClean = !team.melds[rank].some(isWild);
-          showBanner(`${teamKey === 'A' ? 'Your Team' : 'Opponents'} locked a ${isClean ? 'CLEAN (+500)' : 'DIRTY (+300)'} Book of ${rank}s!`);
+          showBanner(`${teamName(teamKey)} locked a ${isClean ? 'CLEAN (+500)' : 'DIRTY (+300)'} Book of ${rank}s!`);
         }
       }
     }
@@ -2302,7 +2648,7 @@
       stagedMelds.forEach(m => addCardsToTeamMeld('A', m.rank, m.cards));
       stagedMelds = [];
       checkFootPickup(state.players[0]);
-      showBanner('Your Team unlocked Initial Meld!');
+      showBanner(`${teamName('A')} unlocked Initial Meld!`);
       playTone(740, 0.16);
       saveGame();
       render();
@@ -2456,7 +2802,7 @@
             addCardsToTeamMeld(p.team, sharpWildSet.rank, sharpWildSet.cards);
             finalMoveDesc = `Melded into ${sharpWildSet.rank}s`;
           }
-          showBanner(`${p.name} unlocked Team ${p.team}'s Initial Meld!`);
+          showBanner(`${p.name} unlocked ${teamName(p.team)}'s Initial Meld!`);
         }
       } else {
         // Play natural melds & additions
@@ -2578,28 +2924,31 @@
         }
       }
 
+      const nameA = teamName('A');
+      const nameB = teamName('B');
+
       state.lastUpdate = goingOutTeam
-        ? `Round ${state.round} ended — ${winningPlayerName || ('Team ' + goingOutTeam)} went out (${finalMove})!`
+        ? `Round ${state.round} ended — ${winningPlayerName || teamName(goingOutTeam)} went out (${finalMove})!`
         : `Round ${state.round} ended — Zero stockpile remaining.`;
 
       saveGame();
       render();
 
       const moveHtml = (goingOutTeam && winningPlayerName)
-        ? `<div>Going Out Player: <strong>${winningPlayerName}</strong> (Team ${goingOutTeam})</div><div>Final Move: <strong>${finalMove}</strong></div>`
+        ? `<div>Going Out Player: <strong>${escapeHtml(winningPlayerName)}</strong> (${escapeHtml(teamName(goingOutTeam))})</div><div>Final Move: <strong>${escapeHtml(finalMove)}</strong></div>`
         : '';
 
       if (!goingOutTeam) {
         if (state.matchOver) {
           const matchWinner = state.scores.A > state.scores.B ? 'A' : (state.scores.B > state.scores.A ? 'B' : null);
           const sub = matchWinner
-            ? `Match Complete — WINNER - TEAM ${matchWinner} (${state.scores.A.toLocaleString()} to ${state.scores.B.toLocaleString()})`
+            ? `Match Complete — WINNER: ${teamName(matchWinner).toUpperCase()} (${state.scores.A.toLocaleString()} to ${state.scores.B.toLocaleString()})`
             : `Match Complete — Tied at ${state.scores.A.toLocaleString()} points!`;
           showEndOverlay('ROUND ENDED - ZERO STOCKPILE REMAINING', sub, 'zero-stock');
         } else {
           showEndOverlay(
             'ROUND ENDED - ZERO STOCKPILE REMAINING',
-            `Round ${state.round} complete — Team A: ${resA.total} pts | Team B: ${resB.total} pts`,
+            `Round ${state.round} complete — ${nameA}: ${resA.total} pts | ${nameB}: ${resB.total} pts`,
             'zero-stock'
           );
         }
@@ -2607,8 +2956,8 @@
         const matchWinner = state.scores.A > state.scores.B ? 'A' : (state.scores.B > state.scores.A ? 'B' : null);
         if (matchWinner) {
           showEndOverlay(
-            `WINNER - TEAM ${matchWinner}`,
-            `Match Complete! Final Score: Team A ${state.scores.A.toLocaleString()} — Team B ${state.scores.B.toLocaleString()}`,
+            `WINNER - ${teamName(matchWinner).toUpperCase()}`,
+            `Match Complete! Final Score: ${nameA} ${state.scores.A.toLocaleString()} — ${nameB} ${state.scores.B.toLocaleString()}`,
             matchWinner === 'A' ? 'winner-a' : 'winner-b',
             moveHtml
           );
@@ -2622,8 +2971,8 @@
         }
       } else {
         showEndOverlay(
-          `WINNER - TEAM ${goingOutTeam}`,
-          `Round ${state.round} Complete — Team A: ${resA.total} pts | Team B: ${resB.total} pts`,
+          `WINNER - ${teamName(goingOutTeam).toUpperCase()}`,
+          `Round ${state.round} Complete — ${nameA}: ${resA.total} pts | ${nameB}: ${resB.total} pts`,
           goingOutTeam === 'A' ? 'winner-a' : 'winner-b',
           moveHtml
         );
@@ -2698,7 +3047,6 @@
         div.onclick = () => {
           const now = Date.now();
           if (lastClickedCardId === card.id && (now - lastClickTime) < 360) {
-            // Double-click: auto-select all cards of this rank in hand
             const matches = state.players[0].hand.filter(c => c.rank === card.rank);
             matches.forEach(c => selectedIds.add(c.id));
             lastClickedCardId = null;
@@ -2772,7 +3120,7 @@
       const header = document.createElement('div');
       header.className = `team-header-box ${isA ? 'team-a' : 'team-b'}`;
       header.innerHTML = `
-        <span>TEAM ${teamKey}</span>
+        <span>${escapeHtml(teamName(teamKey))}</span>
         <span class="team-header-score">${score.toLocaleString()} PTS</span>
       `;
       col.appendChild(header);
@@ -2825,6 +3173,10 @@
       document.getElementById('discardCount').textContent = state.discard.length;
       document.getElementById('stockDrawLabel').textContent = `DRAW ${drawCount}`;
       document.getElementById('btnDraw2').textContent = `Draw ${drawCount}`;
+
+      // Dynamic Team Names on Meld Boards
+      document.getElementById('teamATitle').textContent = `Your Team Melds (${teamName('A')})`;
+      document.getElementById('teamBTitle').textContent = `Opponents Melds (${teamName('B')})`;
 
       if (state.lastUpdate) {
         document.getElementById('lastUpdateText').textContent = state.lastUpdate;
@@ -2976,6 +3328,8 @@
     function closeRulesModal() { document.getElementById('rulesModal').classList.remove('open'); }
     function openSetupModal() {
       if (state) {
+        document.getElementById('optTeamAName').value = (state.teamNames && state.teamNames.A !== 'Team A') ? state.teamNames.A : '';
+        document.getElementById('optTeamBName').value = (state.teamNames && state.teamNames.B !== 'Team B') ? state.teamNames.B : '';
         document.getElementById('optPlayers').value = String(state.numPlayers || 4);
         document.getElementById('optStackSize').value = String(state.stackSize || 13);
         document.getElementById('optDecks').value = String(state.numDecks || 5);
@@ -3004,6 +3358,7 @@
         closeRulesModal();
         closeSetupModal();
         closeScoreModal();
+        closeSavesModal();
         dismissFootAlert();
       }
     });
@@ -3034,6 +3389,9 @@
     }
 
     function openScoreModal() {
+      document.getElementById('scoreHeadA').textContent = teamName('A');
+      document.getElementById('scoreHeadB').textContent = teamName('B');
+
       const tbody = document.getElementById('scoreTableBody');
       tbody.innerHTML = '';
 
@@ -3071,6 +3429,7 @@
     }
 
     syncAudioButton();
+    initFirebase();
 
     if (loadGame()) {
       render();
@@ -3079,6 +3438,9 @@
       }
     } else {
       state = {
+        saveId: newSaveId(),
+        startedAt: new Date().toISOString(),
+        teamNames: { A: 'Team A', B: 'Team B' },
         numPlayers: 4,
         stackSize: 13,
         numDecks: 5,
