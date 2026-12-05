@@ -1600,4 +1600,3 @@ if (loadGame()) {
   };
   dealRound();
 }
-```[cite: 1]
