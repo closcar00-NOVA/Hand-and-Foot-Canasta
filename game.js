@@ -1359,13 +1359,7 @@ function render() {
   }
 
   const activeP = state.players[state.currentPlayer];
-  const topText = state.roundOver
-    ? 'Round Complete — Check Scorecard.'
-    : (activeP.isHuman
-        ? (state.phase === 'draw' ? `Your Turn — Draw ${drawCount} ${drawWord} or Pickup the Discard Pile.` : 'Your Turn — Meld sets or Discard 1 card.')
-        : `${activeP.name} is thinking...`);
-
-  const bottomHtml = state.roundOver
+  const turnHtml = state.roundOver
     ? 'Round Complete — Check <span class="action-red">Scorecard</span>.'
     : (activeP.isHuman
         ? (state.phase === 'draw'
@@ -1375,10 +1369,8 @@ function render() {
 
   const phaseLabel = state.roundOver ? 'ROUND OVER' : (state.phase === 'draw' ? 'DRAW PHASE' : 'PLAY PHASE');
 
-  document.getElementById('turnStatus').textContent = topText;
+  document.getElementById('turnStatus').innerHTML = turnHtml;
   document.getElementById('phasePill').textContent = phaseLabel;
-  document.getElementById('bottomTurnStatus').innerHTML = bottomHtml;
-  document.getElementById('bottomPhasePill').textContent = phaseLabel;
 
   const stPts = stagedPoints();
   const teamA = state.teams.A;
