@@ -647,7 +647,14 @@ button.danger {
 }
 
 .foot-badge {
-  .closing-badge {
+  color: #7ef7b4;
+  font-weight: 800;
+  font-size: 0.76rem;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 8px rgba(126, 247, 180, 0.45);
+}
+
+.closing-badge {
   display: inline-block;
   padding: 2px 7px;
   border-radius: 999px;
@@ -672,12 +679,6 @@ button.danger {
 
 .partner-modal-risk strong {
   color: #ff8a80;
-}
-  color: #7ef7b4;
-  font-weight: 800;
-  font-size: 0.76rem;
-  letter-spacing: 0.04em;
-  text-shadow: 0 0 8px rgba(126, 247, 180, 0.45);
 }
 
 /* Center Arena: Stock, Discard & Status */
