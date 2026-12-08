@@ -647,6 +647,32 @@ button.danger {
 }
 
 .foot-badge {
+  .closing-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  background: rgba(217, 102, 255, 0.25);
+  border: 1px solid var(--purple-bonus);
+  box-shadow: 0 0 10px rgba(217, 102, 255, 0.55);
+  animation: pickupPulse 1.3s ease-in-out infinite;
+}
+
+.partner-modal-risk {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--gold-dim);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  color: #dce4df;
+}
+
+.partner-modal-risk strong {
+  color: #ff8a80;
+}
   color: #7ef7b4;
   font-weight: 800;
   font-size: 0.76rem;
