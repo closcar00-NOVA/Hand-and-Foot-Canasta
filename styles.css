@@ -1476,3 +1476,32 @@ input[type="text"]::placeholder {
   padding: 4px 10px;
   font-size: 0.74rem;
 }
+.seat-card.clickable-partner {
+  cursor: pointer;
+}
+
+.seat-card.clickable-partner:hover {
+  border-color: var(--team-a);
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.55);
+}
+
+.partner-hand-fan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 6px;
+  padding: 6px 2px;
+  min-height: 104px;
+}
+
+.partner-hand-fan .card {
+  width: 66px;
+  height: 94px;
+  padding: 5px 6px;
+  border-radius: 9px;
+  cursor: default;
+}
+
+.partner-hand-fan .card .card-corner { font-size: 0.78rem; }
+.partner-hand-fan .card .card-center { font-size: 1.25rem; }
+.partner-hand-fan .card .card-pts { font-size: 0.58rem; bottom: 4px; right: 6px; 
+}
