@@ -435,6 +435,7 @@ function loadCloudSave(docId) {
       stagedMelds = [];
       pendingPartnerGoOut = null;
       document.getElementById('partnerGoOutModal').classList.remove('open');
+      closePartnerHandModal();
       clearNewlyDrawnGlow();
       dismissFootAlert();
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -542,6 +543,7 @@ function dealRound() {
   stagedMelds = [];
   pendingPartnerGoOut = null;
   document.getElementById('partnerGoOutModal').classList.remove('open');
+  closePartnerHandModal();
 
   playTone(440, 0.1);
   saveGame();
@@ -614,6 +616,39 @@ function humanAskGoOut() {
   }
   saveGame();
   render();
+}
+
+function openPartnerHandModal() {
+  if (!state || state.numPlayers !== 4 || !state.players[2]) return;
+  const helen = state.players[2];
+  const zone = helen.inFoot ? 'Foot' : 'Hand';
+  let penPts = 0;
+  helen.hand.forEach(c => {
+    const v = cardPoints(c);
+    penPts += (v < 0 ? Math.abs(v) : v);
+  });
+
+  document.getElementById('partnerHandTitle').textContent = `${helen.name} — Current ${zone}`;
+  document.getElementById('partnerHandMeta').innerHTML =
+    `Holding <strong>${helen.hand.length} ${helen.hand.length === 1 ? 'card' : 'cards'}</strong> in ${zone}` +
+    (helen.inFoot ? '' : ` &bull; Foot remaining: <strong>${helen.foot.length}</strong>`) +
+    ` &bull; Current ${zone} Penalty Risk: <strong style="color:#ff8a80;">-${penPts} pts</strong>`;
+
+  const container = document.getElementById('partnerHandCards');
+  container.innerHTML = '';
+  if (helen.hand.length === 0) {
+    container.innerHTML = '<span style="font-size:0.8rem; color:var(--text-muted);">No cards in hand.</span>';
+  } else {
+    const sorted = [...helen.hand].sort((a, b) => RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank));
+    sorted.forEach(c => container.appendChild(createCardEl(c, false)));
+  }
+
+  document.getElementById('partnerHandModal').classList.add('open');
+}
+
+function closePartnerHandModal() {
+  const el = document.getElementById('partnerHandModal');
+  if (el) el.classList.remove('open');
 }
 
 function promptPartnerGoOut(action) {
@@ -918,8 +953,8 @@ function runAITurn() {
   let tookDiscard = false;
   let finalMoveDesc = '';
 
-  // Helper: how many cards must remain after a meld so AI never empties Foot illegally
-  const minReserveAfterMeld = () => (p.inFoot && !canGoOut(p.team)) ? 2 : 1;
+  // Allow AI to empty its Hand completely to pick up the Foot; only reserve cards when in Foot and unable to go out
+  const minReserveAfterMeld = () => (!p.inFoot ? 0 : (canGoOut(p.team) ? 0 : 2));
 
   // Sharp AI: Try to pick up the Discard Pile if holding 2 matching naturals
   if (isSharp && state.discard.length > 0) {
@@ -1020,35 +1055,33 @@ function runAITurn() {
       }
     }
 
-    // Sharp AI: Build Wild Card Books or add wilds to push Dirty Books
-    if (isSharp) {
-      const curWilds = p.hand.filter(isWild);
-      const canFinish = p.inFoot && canGoOut(p.team);
-      if (state.wildBooksEnabled && (team.melds['WILD'] || curWilds.length >= 3)) {
-        if (curWilds.length > 0 && (p.hand.length - curWilds.length >= minReserveAfterMeld() || canFinish)) {
-          const desc = `Melded final ${curWilds.length === 1 ? 'card' : 'cards'} into Wilds`;
-          if (isHumanPartner && canFinish && p.hand.length - curWilds.length === 0) {
-            promptPartnerGoOut({ type: 'meld', rank: 'WILD', cards: curWilds, finalMoveDesc: desc });
-            return;
-          }
-          const ids = new Set(curWilds.map(c => c.id));
-          p.hand = p.hand.filter(c => !ids.has(c.id));
-          addCardsToTeamMeld(p.team, 'WILD', curWilds);
-          finalMoveDesc = desc;
+    // Meld Wilds into Wild Card Books (when enabled) or add wilds to push Dirty Books (Sharp AI)
+    const curWilds = p.hand.filter(isWild);
+    const canFinish = p.inFoot && canGoOut(p.team);
+    if (state.wildBooksEnabled && (team.melds['WILD'] || curWilds.length >= 3)) {
+      if (curWilds.length > 0 && (p.hand.length - curWilds.length >= minReserveAfterMeld() || canFinish)) {
+        const desc = `Melded final ${curWilds.length === 1 ? 'card' : 'cards'} into Wilds`;
+        if (isHumanPartner && canFinish && p.hand.length - curWilds.length === 0) {
+          promptPartnerGoOut({ type: 'meld', rank: 'WILD', cards: curWilds, finalMoveDesc: desc });
+          return;
         }
-      } else if (curWilds.length > 0) {
-        const targetEntry = Object.entries(team.melds).find(([rk, cards]) => {
-          if (rk === 'WILD' || cards.length >= 7) return false;
-          const nats = cards.filter(c => !isWild(c)).length;
-          const wlds = cards.filter(isWild).length;
-          return nats > wlds + 1;
-        });
-        if (targetEntry && p.hand.length - 1 >= minReserveAfterMeld()) {
-          const w = curWilds[0];
-          p.hand = p.hand.filter(c => c.id !== w.id);
-          addCardsToTeamMeld(p.team, targetEntry[0], [w]);
-          finalMoveDesc = `Melded wild into ${targetEntry[0]}s`;
-        }
+        const ids = new Set(curWilds.map(c => c.id));
+        p.hand = p.hand.filter(c => !ids.has(c.id));
+        addCardsToTeamMeld(p.team, 'WILD', curWilds);
+        finalMoveDesc = desc;
+      }
+    } else if (isSharp && curWilds.length > 0) {
+      const targetEntry = Object.entries(team.melds).find(([rk, cards]) => {
+        if (rk === 'WILD' || cards.length >= 7) return false;
+        const nats = cards.filter(c => !isWild(c)).length;
+        const wlds = cards.filter(isWild).length;
+        return nats > wlds + 1;
+      });
+      if (targetEntry && p.hand.length - 1 >= minReserveAfterMeld()) {
+        const w = curWilds[0];
+        p.hand = p.hand.filter(c => c.id !== w.id);
+        addCardsToTeamMeld(p.team, targetEntry[0], [w]);
+        finalMoveDesc = `Melded wild into ${targetEntry[0]}s`;
       }
     }
   }
@@ -1098,6 +1131,7 @@ function endRound(goingOutTeam, winningPlayerName = null, finalMove = '') {
   state.roundOver = true;
   clearNewlyDrawnGlow();
   dismissFootAlert();
+  closePartnerHandModal();
   const calcTeam = (teamKey) => {
     const books = countBooks(teamKey);
     const cleanPts = books.clean * 500;
@@ -1359,9 +1393,18 @@ function buildTeamColumn(teamKey, playersWithIdx) {
 
   playersWithIdx.forEach(({ p, idx }) => {
     const ringClass = isA ? 'ring-team-a' : 'ring-team-b';
-    const isPartnerClosing = state.numPlayers === 4 && !p.isHuman && p.team === 'A' && p.inFoot && p.hand.length > 0 && p.hand.length <= 3 && !state.roundOver;
+    const isHumanPartner = state.numPlayers === 4 && !p.isHuman && p.team === 'A';
+    const isPartnerClosing = isHumanPartner && p.inFoot && p.hand.length > 0 && p.hand.length <= 3 && !state.roundOver;
     const div = document.createElement('div');
-    div.className = 'seat-card' + (idx === state.currentPlayer && !state.roundOver ? ' active-turn' : '');
+    div.className = 'seat-card' +
+      (idx === state.currentPlayer && !state.roundOver ? ' active-turn' : '') +
+      (isHumanPartner ? ' clickable-partner' : '');
+
+    if (isHumanPartner) {
+      div.title = "Click to view Helen's current hand";
+      div.onclick = openPartnerHandModal;
+    }
+
     div.innerHTML = `
       <div class="avatar-ring ${ringClass}">
         <img src="${p.avatar}" alt="${p.name}" onerror="this.style.display='none'; this.parentElement.textContent='${p.initials}';" />
@@ -1578,6 +1621,7 @@ document.addEventListener('keydown', (e) => {
     closeSetupModal();
     closeScoreModal();
     closeSavesModal();
+    closePartnerHandModal();
     dismissFootAlert();
   }
 });
