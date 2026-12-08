@@ -395,7 +395,20 @@
       </div>
     </div>
   </div>
-
+  <!-- Partner Go-Out Permission Modal (4-Player Mode) -->
+  <div class="modal-backdrop" id="partnerGoOutModal">
+    <div class="modal" style="max-width: 480px; text-align: center;">
+      <div class="modal-header" style="justify-content: center;">
+        <h2 style="color: var(--team-a);">Helen Wants to Go Out!</h2>
+      </div>
+      <p id="partnerGoOutMsg" style="font-size: 0.9rem; color: #e6eee9; line-height: 1.5; margin-bottom: 12px;"></p>
+      <div class="partner-modal-risk" id="partnerGoOutRisk"></div>
+      <div style="display: flex; justify-content: center; gap: 12px; margin-top: 18px;">
+        <button class="danger" onclick="resolvePartnerGoOut(false)">Hold Off (Give Me a Turn)</button>
+        <button class="primary" onclick="resolvePartnerGoOut(true)">Yes, Go Out! (+100)</button>
+      </div>
+    </div>
+  </div>
   <script src="game.js"></script>
 </body>
 </html>
