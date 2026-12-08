@@ -409,6 +409,20 @@
       </div>
     </div>
   </div>
+  <!-- Partner Hand Peek Modal (4-Player Mode) -->
+  <div class="modal-backdrop" id="partnerHandModal" onclick="handleBackdropClose(event, 'partnerHandModal')">
+    <div class="modal" style="max-width: 780px;">
+      <div class="modal-header">
+        <h2 id="partnerHandTitle" style="color: var(--team-a);">Helen's Hand</h2>
+        <button onclick="closePartnerHandModal()">Close</button>
+      </div>
+      <div id="partnerHandMeta" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px;"></div>
+      <div class="partner-hand-fan" id="partnerHandCards"></div>
+      <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
+        <button class="primary" onclick="closePartnerHandModal()">Back to Table</button>
+      </div>
+    </div>
+  </div>
   <script src="game.js"></script>
 </body>
 </html>
