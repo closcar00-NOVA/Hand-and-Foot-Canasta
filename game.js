@@ -114,6 +114,12 @@ function toggleGoalInputs() {
   document.getElementById('rowGoalPoints').style.display = type === 'points' ? 'flex' : 'none';
 }
 
+function toggleWildInputs() {
+  const wildOn = document.getElementById('optWildBooks').value === 'true';
+  const row = document.getElementById('rowReducedDirty');
+  if (row) row.style.display = wildOn ? 'flex' : 'none';
+}
+
 function adjustGoalPoints(delta) {
   setupGoalPoints = Math.min(50000, Math.max(2000, setupGoalPoints + delta));
   document.getElementById('optGoalPointsLabel').textContent = setupGoalPoints.toLocaleString();
@@ -341,6 +347,7 @@ function normalizeState(parsed) {
   if (!parsed.goalRounds) parsed.goalRounds = 4;
   if (!parsed.goalPoints) parsed.goalPoints = 10000;
   if (parsed.wildBooksEnabled === undefined) parsed.wildBooksEnabled = false;
+  if (parsed.reducedDirtyWithWild === undefined) parsed.reducedDirtyWithWild = false;
   if (!parsed.aiMode) parsed.aiMode = 'casual';
   if (parsed.teams.A.goOutPenalties === undefined) parsed.teams.A.goOutPenalties = 0;
   if (parsed.teams.B.goOutPenalties === undefined) parsed.teams.B.goOutPenalties = 0;
@@ -473,6 +480,7 @@ function startNewMatch() {
   const goalType = document.getElementById('optGoalType').value;
   const goalRounds = parseInt(document.getElementById('optGoalRounds').value, 10);
   const wildBooksEnabled = document.getElementById('optWildBooks').value === 'true';
+  const reducedDirtyWithWild = wildBooksEnabled && document.getElementById('optReducedDirty').value === 'true';
   const aiMode = document.getElementById('optAiMode').value;
 
   state = {
@@ -490,6 +498,7 @@ function startNewMatch() {
     goalRounds,
     goalPoints: setupGoalPoints,
     wildBooksEnabled,
+    reducedDirtyWithWild,
     aiMode,
     round: 1,
     scores: { A: 0, B: 0 },
@@ -567,7 +576,11 @@ function countBooks(teamKey) {
 }
 
 function requiredBooks() {
-  return state.numPlayers === 4 ? { clean: 2, dirty: 2 } : { clean: 1, dirty: 1 };
+  if (state.numPlayers === 4) {
+    const dirtyReq = (state.wildBooksEnabled && state.reducedDirtyWithWild) ? 1 : 2;
+    return { clean: 2, dirty: dirtyReq };
+  }
+  return { clean: 1, dirty: 1 };
 }
 
 function canGoOut(teamKey) {
@@ -1601,8 +1614,10 @@ function openSetupModal() {
     setupGoalPoints = state.goalPoints || 10000;
     document.getElementById('optGoalPointsLabel').textContent = setupGoalPoints.toLocaleString();
     document.getElementById('optWildBooks').value = state.wildBooksEnabled ? 'true' : 'false';
+    document.getElementById('optReducedDirty').value = (!state.wildBooksEnabled || state.reducedDirtyWithWild) ? 'true' : 'false';
     document.getElementById('optAiMode').value = state.aiMode || 'casual';
     toggleGoalInputs();
+    toggleWildInputs();
   }
   document.getElementById('setupModal').classList.add('open');
 }
@@ -1712,6 +1727,7 @@ if (loadGame()) {
     goalRounds: 4,
     goalPoints: 10000,
     wildBooksEnabled: false,
+    reducedDirtyWithWild: false,
     aiMode: 'casual',
     round: 1,
     scores: { A: 0, B: 0 },
