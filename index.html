@@ -221,7 +221,7 @@
       <h3>The Foot &amp; Going Out</h3>
       <ul class="rules-list">
         <li><strong>Picking Up the Foot:</strong> Once your Hand hits 0 cards (by melding or discarding), your Foot automatically loads into your hand.</li>
-        <li><strong>Going Out Requirements:</strong> To play or discard your final Foot card and end the round, your team needs at least <strong>2 Clean Books &amp; 2 Dirty Books</strong> in 4-Player mode (or <strong>1 Clean &amp; 1 Dirty</strong> in 2-Player mode).</li>
+        <li><strong>Going Out Requirements:</strong> To play or discard your final Foot card and end the round, your team needs at least <strong>2 Clean Books &amp; 2 Dirty Books</strong> in 4-Player mode (or <strong>2 Clean &amp; 1 Dirty</strong> when the Wild Book Dirty Offset option is enabled), or <strong>1 Clean &amp; 1 Dirty</strong> in 2-Player mode.</li>
         <li><strong>Asking Partner (GO OUT?):</strong> In 4-Player mode, click <strong>GO OUT?</strong> to ask Helen for permission before playing or discarding your final Foot card. Trying to go out without the required books—or without Helen's approval—triggers a <strong>-100 point penalty</strong> and forfeits your turn to the next player.</li>
         <li><strong>Scoring:</strong> Add Books + Melded Cards + Going Out Bonus, then <strong>subtract</strong> all cards left in your team's Hands/Feet plus any penalties.</li>
       </ul>
@@ -348,9 +348,20 @@
           <label>Wild Card Books (+1,500 pts)</label>
           <span class="form-hint">Allow 7-card books made purely of 2s &amp; Jokers</span>
         </div>
-        <select id="optWildBooks">
+        <select id="optWildBooks" onchange="toggleWildInputs()">
           <option value="false" selected>Off (Standard)</option>
           <option value="true">On (+1,500 Bonus)</option>
+        </select>
+      </div>
+
+      <div class="form-row" id="rowReducedDirty" style="display:none;">
+        <div>
+          <label>Dirty Book Requirement (2v2)</label>
+          <span class="form-hint">Drop 4-player Dirty Book requirement to 1 to offset using wilds for Wild Books</span>
+        </div>
+        <select id="optReducedDirty">
+          <option value="true" selected>1 Dirty Book (Wild Book Offset)</option>
+          <option value="false">2 Dirty Books (Standard)</option>
         </select>
       </div>
 
@@ -395,6 +406,7 @@
       </div>
     </div>
   </div>
+
   <!-- Partner Go-Out Permission Modal (4-Player Mode) -->
   <div class="modal-backdrop" id="partnerGoOutModal">
     <div class="modal" style="max-width: 480px; text-align: center;">
@@ -409,6 +421,7 @@
       </div>
     </div>
   </div>
+
   <!-- Partner Hand Peek Modal (4-Player Mode) -->
   <div class="modal-backdrop" id="partnerHandModal" onclick="handleBackdropClose(event, 'partnerHandModal')">
     <div class="modal" style="max-width: 780px;">
@@ -423,6 +436,7 @@
       </div>
     </div>
   </div>
+
   <script src="game.js"></script>
 </body>
 </html>
